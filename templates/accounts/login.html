@@ -1,0 +1,95 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In | PharmaGuard AI</title>
+    <link rel="stylesheet" href="{% static 'css/auth.css' %}">
+</head>
+<body>
+<div class="auth-layout">
+
+    <aside class="auth-brand">
+        <div class="brand">
+            <div class="brand-mark">P</div>
+            <span>PharmaGuard <strong>AI</strong></span>
+        </div>
+
+        <div class="brand-content">
+            <span class="eyebrow">YOUR PHARMACY. CONNECTED.</span>
+            <h1>Welcome back to <span>smarter pharmacy management.</span></h1>
+            <p>
+                Access your facility, monitor stock and manage
+                daily pharmacy operations from one secure workspace.
+            </p>
+        </div>
+
+        <div class="brand-footer">
+            PHARMAGUARD AI · BUILT FOR HEALTHCARE
+        </div>
+    </aside>
+
+    <main class="auth-main">
+        <div class="auth-card">
+
+            <div class="mobile-brand">
+                <div class="brand-mark">P</div>
+                <strong>PharmaGuard AI</strong>
+            </div>
+
+            <div class="form-heading">
+                <span class="eyebrow">ACCOUNT ACCESS</span>
+                <h2>Sign in</h2>
+                <p>Enter your account details to continue.</p>
+            </div>
+
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="error-box" style="background:#eafaf6;border-color:#b5e7d9;color:#087c68;">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            <form method="post">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="error-box">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <div class="field">
+                    <label for="{{ form.username.id_for_label }}">Email address</label>
+                    {{ form.username }}
+                    {{ form.username.errors }}
+                </div>
+
+                <div class="field">
+                    <label for="{{ form.password.id_for_label }}">Password</label>
+                    {{ form.password }}
+                    {{ form.password.errors }}
+                </div>
+
+                <button type="submit" class="submit-button">
+                    Sign in to PharmaGuard AI
+                    <span>→</span>
+                </button>
+            </form>
+
+            <p class="form-note">
+                Don't have an account?
+                <a href="{% url 'register' %}">Create an account</a>
+            </p>
+        </div>
+
+        <footer class="page-footer">
+            © 2026 PharmaGuard AI. All rights reserved.
+        </footer>
+    </main>
+</div>
+</body>
+</html>

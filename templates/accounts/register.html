@@ -1,0 +1,167 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0b1728">
+
+    <title>Create Account | PharmaGuard AI</title>
+
+    <link rel="stylesheet" href="{% static 'css/auth.css' %}">
+</head>
+
+<body>
+<div class="auth-layout">
+
+    <aside class="auth-brand">
+        <div class="brand">
+            <div class="brand-mark">P</div>
+            <span>PharmaGuard <strong>AI</strong></span>
+        </div>
+
+        <div class="brand-content">
+            <span class="eyebrow">INTELLIGENT PHARMACY MANAGEMENT</span>
+
+            <h1>Better control.<br>Safer dispensing.<br><span>Smarter decisions.</span></h1>
+
+            <p>
+                Manage pharmacy operations, monitor inventory,
+                protect patients and make informed decisions
+                from one connected platform.
+            </p>
+
+            <div class="feature-list">
+                <div>✓ Intelligent inventory management</div>
+                <div>✓ Expiry and stock monitoring</div>
+                <div>✓ Connected facility operations</div>
+            </div>
+        </div>
+
+        <div class="brand-footer">
+            PHARMAGUARD AI · BUILT FOR HEALTHCARE
+        </div>
+    </aside>
+
+    <main class="auth-main">
+        <div class="auth-card">
+
+            <div class="mobile-brand">
+                <div class="brand-mark">P</div>
+                <strong>PharmaGuard AI</strong>
+            </div>
+
+            <div class="form-heading">
+                <span class="eyebrow">GET STARTED</span>
+                <h2>Create your account</h2>
+                <p>Set up your organization and first facility.</p>
+            </div>
+
+            <form method="post">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="error-box">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <section class="form-section">
+                    <h3>01 · Your account</h3>
+
+                    <div class="field">
+                        <label for="{{ form.display_name.id_for_label }}">Full name</label>
+                        {{ form.display_name }}
+                        {{ form.display_name.errors }}
+                    </div>
+
+                    <div class="field">
+                        <label for="{{ form.email.id_for_label }}">Email address</label>
+                        {{ form.email }}
+                        {{ form.email.errors }}
+                    </div>
+
+                    <div class="field">
+                        <label for="{{ form.phone_number.id_for_label }}">Your phone number</label>
+                        {{ form.phone_number }}
+                        {{ form.phone_number.errors }}
+                    </div>
+
+                    <div class="field">
+                        <label for="{{ form.password1.id_for_label }}">Password</label>
+                        {{ form.password1 }}
+                        {{ form.password1.errors }}
+                    </div>
+
+                    <div class="field">
+                        <label for="{{ form.password2.id_for_label }}">Confirm password</label>
+                        {{ form.password2 }}
+                        {{ form.password2.errors }}
+                    </div>
+                </section>
+
+                <section class="form-section">
+                    <h3>02 · Your organization</h3>
+
+                    <div class="field">
+                        <label for="{{ form.organization_name.id_for_label }}">Organization name</label>
+                        {{ form.organization_name }}
+                        {{ form.organization_name.errors }}
+                    </div>
+                </section>
+
+                <section class="form-section">
+                    <h3>03 · Your first facility</h3>
+
+                    <div class="field">
+                        <label for="{{ form.facility_name.id_for_label }}">Facility name</label>
+                        {{ form.facility_name }}
+                        {{ form.facility_name.errors }}
+                    </div>
+
+                    <div class="field">
+                        <label for="{{ form.facility_type.id_for_label }}">Facility type</label>
+                        {{ form.facility_type }}
+                        {{ form.facility_type.errors }}
+                    </div>
+
+                    <div class="field">
+                        <label for="{{ form.facility_phone.id_for_label }}">Facility phone</label>
+                        {{ form.facility_phone }}
+                        {{ form.facility_phone.errors }}
+                    </div>
+
+                    <div class="field">
+                        <label for="{{ form.city.id_for_label }}">City or town</label>
+                        {{ form.city }}
+                        {{ form.city.errors }}
+                    </div>
+
+                    <div class="field">
+                        <label for="{{ form.county.id_for_label }}">County</label>
+                        {{ form.county }}
+                        {{ form.county.errors }}
+                    </div>
+                </section>
+
+                <button type="submit" class="submit-button">
+                    Create my PharmaGuard account
+                    <span>→</span>
+                </button>
+
+                <p class="form-note">
+                    By creating an account, you are setting up a new
+                    organization and its first facility.
+                </p>
+            </form>
+        </div>
+
+        <footer class="page-footer">
+            © 2026 PharmaGuard AI. All rights reserved.
+        </footer>
+    </main>
+
+</div>
+</body>
+</html>
