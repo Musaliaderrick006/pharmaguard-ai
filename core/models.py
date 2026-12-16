@@ -252,3 +252,321 @@ class FacilityMembership(models.Model):
 
     def __str__(self):
         return f"{self.user} - {self.facility} ({self.role})"
+
+class Medicine(models.Model):
+    """Organization-wide medicine catalogue."""
+
+    class DosageForm(models.TextChoices):
+        TABLET = "tablet", "Tablet"
+        CAPSULE = "capsule", "Capsule"
+        SYRUP = "syrup", "Syrup"
+        SUSPENSION = "suspension", "Suspension"
+        INJECTION = "injection", "Injection"
+        CREAM = "cream", "Cream"
+        OINTMENT = "ointment", "Ointment"
+        DROPS = "drops", "Drops"
+        INHALER = "inhaler", "Inhaler"
+        OTHER = "other", "Other"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+
+    organization = models.ForeignKey(
+        Organization,
+        on_delete=models.CASCADE,
+        related_name="medicines",
+    )
+
+    generic_name = models.CharField(max_length=255)
+    brand_name = models.CharField(max_length=255, blank=True)
+    strength = models.CharField(max_length=100, blank=True)
+    dosage_form = models.CharField(
+        max_length=30,
+        choices=DosageForm.choices,
+        default=DosageForm.OTHER,
+    )
+    active_ingredient = models.CharField(max_length=255, blank=True)
+    therapeutic_class = models.CharField(max_length=150, blank=True)
+    unit_of_measure = models.CharField(max_length=50, default="unit")
+
+    requires_prescription = models.BooleanField(default=False)
+    is_controlled = models.BooleanField(default=False)
+    is_high_alert = models.BooleanField(default=False)
+    requires_cold_chain = models.BooleanField(default=False)
+
+    barcode = models.CharField(max_length=100, blank=True)
+    description = models.TextField(blank=True)
+    is_active = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["generic_name", "brand_name"]
+        indexes = [
+            models.Index(fields=["organization", "generic_name"]),
+            models.Index(fields=["organization", "is_active"]),
+        ]
+
+    def __str__(self):
+        name = self.brand_name or self.generic_name
+        return f"{name} {self.strength}".strip()
+
+
+class Supplier(models.Model):
+    """Medicine and medical-supply suppliers."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+
+    organization = models.ForeignKey(
+        Organization,
+        on_delete=models.CASCADE,
+        related_name="suppliers",
+    )
+
+    name = models.CharField(max_length=255)
+    contact_person = models.CharField(max_length=150, blank=True)
+    phone_number = models.CharField(max_length=30, blank=True)
+    email = models.EmailField(blank=True)
+    address = models.TextField(blank=True)
+    city = models.CharField(max_length=100, blank=True)
+    kra_pin = models.CharField(max_length=30, blank=True)
+
+    notes = models.TextField(blank=True)
+    is_active = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name"]
+        indexes = [
+            models.Index(fields=["organization", "name"]),
+            models.Index(fields=["organization", "is_active"]),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class FacilityMedicineSetting(models.Model):
+    """Facility-specific stock settings for a medicine."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+
+    facility = models.ForeignKey(
+        Facility,
+        on_delete=models.CASCADE,
+        related_name="medicine_settings",
+    )
+
+    medicine = models.ForeignKey(
+        Medicine,
+        on_delete=models.CASCADE,
+        related_name="facility_settings",
+    )
+
+    reorder_level = models.DecimalField(
+        max_digits=12,
+        decimal_places=3,
+        default=0,
+    )
+    maximum_stock_level = models.DecimalField(
+        max_digits=12,
+        decimal_places=3,
+        null=True,
+        blank=True,
+    )
+    storage_location = models.CharField(max_length=100, blank=True)
+
+    is_active = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["medicine__generic_name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["facility", "medicine"],
+                name="unique_facility_medicine_setting",
+            )
+        ]
+        indexes = [
+            models.Index(fields=["facility", "is_active"]),
+        ]
+
+    def __str__(self):
+        return f"{self.medicine} - {self.facility}"
+
+
+class StockBatch(models.Model):
+    """A traceable batch of medicine held by a facility."""
+
+    class Status(models.TextChoices):
+        ACTIVE = "active", "Active"
+        QUARANTINED = "quarantined", "Quarantined"
+        EXHAUSTED = "exhausted", "Exhausted"
+        EXPIRED = "expired", "Expired"
+        RECALLED = "recalled", "Recalled"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+
+    facility = models.ForeignKey(
+        Facility,
+        on_delete=models.PROTECT,
+        related_name="stock_batches",
+    )
+
+    medicine = models.ForeignKey(
+        Medicine,
+        on_delete=models.PROTECT,
+        related_name="stock_batches",
+    )
+
+    supplier = models.ForeignKey(
+        Supplier,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="stock_batches",
+    )
+
+    batch_number = models.CharField(max_length=100)
+    manufacture_date = models.DateField(null=True, blank=True)
+    expiry_date = models.DateField()
+
+    quantity_received = models.DecimalField(
+        max_digits=12,
+        decimal_places=3,
+    )
+    quantity_remaining = models.DecimalField(
+        max_digits=12,
+        decimal_places=3,
+    )
+
+    cost_price = models.DecimalField(
+        max_digits=14,
+        decimal_places=2,
+    )
+    selling_price = models.DecimalField(
+        max_digits=14,
+        decimal_places=2,
+    )
+
+    received_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.ACTIVE,
+    )
+
+    notes = models.TextField(blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["expiry_date", "batch_number"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["facility", "medicine", "batch_number"],
+                name="unique_facility_medicine_batch",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(quantity_received__gte=0),
+                name="batch_received_nonnegative",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(quantity_remaining__gte=0),
+                name="batch_remaining_nonnegative",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    quantity_remaining__lte=models.F("quantity_received")
+                ),
+                name="batch_remaining_not_above_received",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(cost_price__gte=0),
+                name="batch_cost_nonnegative",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(selling_price__gte=0),
+                name="batch_selling_nonnegative",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["facility", "expiry_date"]),
+            models.Index(fields=["facility", "medicine", "status"]),
+            models.Index(fields=["status", "expiry_date"]),
+        ]
+
+    def __str__(self):
+        return f"{self.medicine} - {self.batch_number}"
+
+
+class StockMovement(models.Model):
+    """Audit trail of every change to facility stock."""
+
+    class MovementType(models.TextChoices):
+        RECEIPT = "receipt", "Stock Receipt"
+        DISPENSING = "dispensing", "Dispensing"
+        ADJUSTMENT_IN = "adjustment_in", "Positive Adjustment"
+        ADJUSTMENT_OUT = "adjustment_out", "Negative Adjustment"
+        TRANSFER_IN = "transfer_in", "Transfer In"
+        TRANSFER_OUT = "transfer_out", "Transfer Out"
+        DISPOSAL = "disposal", "Disposal"
+        RETURN_IN = "return_in", "Return to Stock"
+        RETURN_OUT = "return_out", "Return to Supplier"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+
+    facility = models.ForeignKey(
+        Facility,
+        on_delete=models.PROTECT,
+        related_name="stock_movements",
+    )
+
+    batch = models.ForeignKey(
+        StockBatch,
+        on_delete=models.PROTECT,
+        related_name="movements",
+    )
+
+    movement_type = models.CharField(
+        max_length=30,
+        choices=MovementType.choices,
+    )
+
+    quantity = models.DecimalField(
+        max_digits=12,
+        decimal_places=3,
+    )
+
+    unit_cost = models.DecimalField(
+        max_digits=14,
+        decimal_places=2,
+        default=0,
+    )
+
+    reference = models.CharField(max_length=100, blank=True)
+    notes = models.TextField(blank=True)
+
+    performed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="stock_movements",
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["facility", "created_at"]),
+            models.Index(fields=["batch", "created_at"]),
+            models.Index(fields=["movement_type", "created_at"]),
+        ]
+
+    def __str__(self):
+        return f"{self.get_movement_type_display()} - {self.batch}"
