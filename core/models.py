@@ -5,6 +5,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 
+
 class Organization(models.Model):
     """A pharmacy business or healthcare organization."""
 
@@ -128,6 +129,7 @@ class Facility(models.Model):
 
     name = models.CharField(max_length=200)
     code = models.CharField(max_length=50)
+
     facility_type = models.CharField(
         max_length=30,
         choices=FacilityType.choices,
@@ -249,90 +251,11 @@ class FacilityMembership(models.Model):
                 name="user_facility_status_idx",
             ),
         ]
-    def clean(self):
-        super().clean()
-
-        if self.facility_id and self.medicine_id:
-            if self.facility.organization_id != self.medicine.organization_id:
-                raise ValidationError({
-                    "medicine": "This medicine does not belong to the facility's organization."
-                })
-
-        if self.reorder_level is not None and self.reorder_level < 0:
-            raise ValidationError({
-                "reorder_level": "Reorder level cannot be negative."
-            })
-
-        if self.maximum_stock_level is not None:
-            if self.maximum_stock_level < 0:
-                raise ValidationError({
-                    "maximum_stock_level": "Maximum stock level cannot be negative."
-                })
-
-            if self.maximum_stock_level < self.reorder_level:
-                raise ValidationError({
-                    "maximum_stock_level": "Maximum stock level cannot be below the reorder level."
-                })
-
-    def save(self, *args, **kwargs):
-        self.full_clean()
-        super().save(*args, **kwargs)
-    def clean(self):
-        super().clean()
-
-        if self.facility_id and self.medicine_id:
-            if self.facility.organization_id != self.medicine.organization_id:
-                raise ValidationError({
-                    "medicine": "This medicine does not belong to the facility's organization."
-                })
-
-        if self.facility_id and self.supplier_id:
-            if self.facility.organization_id != self.supplier.organization_id:
-                raise ValidationError({
-                    "supplier": "This supplier does not belong to the facility's organization."
-                })
-
-        if self.manufacture_date and self.expiry_date:
-            if self.manufacture_date > self.expiry_date:
-                raise ValidationError({
-                    "manufacture_date": "Manufacture date cannot be after the expiry date."
-                })
-
-        if self.quantity_received is not None and self.quantity_received < 0:
-            raise ValidationError({
-                "quantity_received": "Received quantity cannot be negative."
-            })
-
-        if self.quantity_remaining is not None:
-            if self.quantity_remaining < 0:
-                raise ValidationError({
-                    "quantity_remaining": "Remaining quantity cannot be negative."
-                })
-
-            if (
-                self.quantity_received is not None
-                and self.quantity_remaining > self.quantity_received
-            ):
-                raise ValidationError({
-                    "quantity_remaining": "Remaining quantity cannot exceed received quantity."
-                })
-
-        if self.cost_price is not None and self.cost_price < 0:
-            raise ValidationError({
-                "cost_price": "Cost price cannot be negative."
-            })
-
-        if self.selling_price is not None and self.selling_price < 0:
-            raise ValidationError({
-                "selling_price": "Selling price cannot be negative."
-            })
-
-    def save(self, *args, **kwargs):
-        self.full_clean()
-        super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"{self.medicine} - {self.batch_number}"
+        return f"{self.user} - {self.facility} ({self.role})"
+
+
 class Medicine(models.Model):
     """Organization-wide medicine catalogue."""
 
@@ -359,11 +282,13 @@ class Medicine(models.Model):
     generic_name = models.CharField(max_length=255)
     brand_name = models.CharField(max_length=255, blank=True)
     strength = models.CharField(max_length=100, blank=True)
+
     dosage_form = models.CharField(
         max_length=30,
         choices=DosageForm.choices,
         default=DosageForm.OTHER,
     )
+
     active_ingredient = models.CharField(max_length=255, blank=True)
     therapeutic_class = models.CharField(max_length=150, blank=True)
     unit_of_measure = models.CharField(max_length=50, default="unit")
@@ -450,12 +375,14 @@ class FacilityMedicineSetting(models.Model):
         decimal_places=3,
         default=0,
     )
+
     maximum_stock_level = models.DecimalField(
         max_digits=12,
         decimal_places=3,
         null=True,
         blank=True,
     )
+
     storage_location = models.CharField(max_length=100, blank=True)
 
     is_active = models.BooleanField(default=True)
@@ -474,6 +401,41 @@ class FacilityMedicineSetting(models.Model):
         indexes = [
             models.Index(fields=["facility", "is_active"]),
         ]
+
+    def clean(self):
+        super().clean()
+
+        if self.facility_id and self.medicine_id:
+            if self.facility.organization_id != self.medicine.organization_id:
+                raise ValidationError({
+                    "medicine": (
+                        "This medicine does not belong to the facility's organization."
+                    )
+                })
+
+        if self.reorder_level is not None and self.reorder_level < 0:
+            raise ValidationError({
+                "reorder_level": "Reorder level cannot be negative."
+            })
+
+        if self.maximum_stock_level is not None:
+            if self.maximum_stock_level < 0:
+                raise ValidationError({
+                    "maximum_stock_level": (
+                        "Maximum stock level cannot be negative."
+                    )
+                })
+
+            if self.maximum_stock_level < self.reorder_level:
+                raise ValidationError({
+                    "maximum_stock_level": (
+                        "Maximum stock level cannot be below the reorder level."
+                    )
+                })
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.medicine} - {self.facility}"
@@ -519,6 +481,7 @@ class StockBatch(models.Model):
         max_digits=12,
         decimal_places=3,
     )
+
     quantity_remaining = models.DecimalField(
         max_digits=12,
         decimal_places=3,
@@ -528,12 +491,14 @@ class StockBatch(models.Model):
         max_digits=14,
         decimal_places=2,
     )
+
     selling_price = models.DecimalField(
         max_digits=14,
         decimal_places=2,
     )
 
     received_at = models.DateTimeField(auto_now_add=True)
+
     status = models.CharField(
         max_length=20,
         choices=Status.choices,
@@ -580,6 +545,68 @@ class StockBatch(models.Model):
             models.Index(fields=["facility", "medicine", "status"]),
             models.Index(fields=["status", "expiry_date"]),
         ]
+
+    def clean(self):
+        super().clean()
+
+        if self.facility_id and self.medicine_id:
+            if self.facility.organization_id != self.medicine.organization_id:
+                raise ValidationError({
+                    "medicine": (
+                        "This medicine does not belong to the facility's organization."
+                    )
+                })
+
+        if self.facility_id and self.supplier_id:
+            if self.facility.organization_id != self.supplier.organization_id:
+                raise ValidationError({
+                    "supplier": (
+                        "This supplier does not belong to the facility's organization."
+                    )
+                })
+
+        if self.manufacture_date and self.expiry_date:
+            if self.manufacture_date > self.expiry_date:
+                raise ValidationError({
+                    "manufacture_date": (
+                        "Manufacture date cannot be after the expiry date."
+                    )
+                })
+
+        if self.quantity_received is not None and self.quantity_received < 0:
+            raise ValidationError({
+                "quantity_received": "Received quantity cannot be negative."
+            })
+
+        if self.quantity_remaining is not None:
+            if self.quantity_remaining < 0:
+                raise ValidationError({
+                    "quantity_remaining": "Remaining quantity cannot be negative."
+                })
+
+            if (
+                self.quantity_received is not None
+                and self.quantity_remaining > self.quantity_received
+            ):
+                raise ValidationError({
+                    "quantity_remaining": (
+                        "Remaining quantity cannot exceed received quantity."
+                    )
+                })
+
+        if self.cost_price is not None and self.cost_price < 0:
+            raise ValidationError({
+                "cost_price": "Cost price cannot be negative."
+            })
+
+        if self.selling_price is not None and self.selling_price < 0:
+            raise ValidationError({
+                "selling_price": "Selling price cannot be negative."
+            })
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.medicine} - {self.batch_number}"
@@ -654,7 +681,9 @@ class StockMovement(models.Model):
         if self.facility_id and self.batch_id:
             if self.batch.facility_id != self.facility_id:
                 raise ValidationError({
-                    "batch": "This batch does not belong to the selected facility."
+                    "batch": (
+                        "This batch does not belong to the selected facility."
+                    )
                 })
 
         if self.quantity is not None and self.quantity <= 0:
