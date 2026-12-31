@@ -1,0 +1,179 @@
+
+{% extends "core/base.html" %}
+
+{% block title %}Suppliers | PharmaGuard AI{% endblock %}
+
+{% block content %}
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">PROCUREMENT</p>
+        <h1>Suppliers</h1>
+        <p class="page-description">
+            Manage the suppliers serving your organization.
+        </p>
+    </div>
+
+    {% if can_manage_suppliers %}
+        <a href="{% url 'core:supplier_create' %}" class="btn btn-primary">
+            + Add supplier
+        </a>
+    {% endif %}
+</div>
+
+<div class="panel">
+    <form method="get" class="filter-bar">
+        <div class="search-field">
+            <input
+                type="search"
+                name="q"
+                value="{{ search_query }}"
+                placeholder="Search supplier, contact, phone, email or KRA PIN..."
+                class="form-control"
+            >
+        </div>
+
+        <div>
+            <select name="status" class="form-control">
+                <option value="active" {% if status_filter == "active" %}selected{% endif %}>
+                    Active suppliers
+                </option>
+                <option value="inactive" {% if status_filter == "inactive" %}selected{% endif %}>
+                    Inactive suppliers
+                </option>
+                <option value="all" {% if status_filter == "all" %}selected{% endif %}>
+                    All suppliers
+                </option>
+            </select>
+        </div>
+
+        <button type="submit" class="btn btn-secondary">Apply filters</button>
+
+        <a href="{% url 'core:supplier_list' %}" class="btn btn-secondary">
+            Clear
+        </a>
+    </form>
+
+    <div class="section-heading">
+        <div>
+            <h2>Supplier directory</h2>
+            <p>{{ total_suppliers }} supplier{{ total_suppliers|pluralize }} found</p>
+        </div>
+    </div>
+
+    {% if suppliers %}
+        <div class="table-scroll">
+            <table class="activity-table">
+                <thead>
+                    <tr>
+                        <th>Supplier</th>
+                        <th>Contact person</th>
+                        <th>Phone</th>
+                        <th>Email</th>
+                        <th>Location</th>
+                        <th>Status</th>
+                        {% if can_manage_suppliers %}
+                            <th>Actions</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for supplier in suppliers %}
+                        <tr>
+                            <td>
+                                <strong>{{ supplier.name }}</strong>
+                                {% if supplier.kra_pin %}
+                                    <small class="table-subtext">
+                                        KRA PIN: {{ supplier.kra_pin }}
+                                    </small>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ supplier.contact_person|default:"—" }}
+                            </td>
+
+                            <td>
+                                {{ supplier.phone_number|default:"—" }}
+                            </td>
+
+                            <td>
+                                {{ supplier.email|default:"—" }}
+                            </td>
+
+                            <td>
+                                {{ supplier.city|default:"—" }}
+                            </td>
+
+                            <td>
+                                {% if supplier.is_active %}
+                                    <span class="status-pill status-success">Active</span>
+                                {% else %}
+                                    <span class="status-pill status-muted">Inactive</span>
+                                {% endif %}
+                            </td>
+
+                            {% if can_manage_suppliers %}
+                                <td>
+                                    <div class="table-actions">
+                                        <a
+                                            href="{% url 'core:supplier_update' supplier.pk %}"
+                                            class="btn btn-secondary btn-sm"
+                                        >
+                                            Edit
+                                        </a>
+
+                                        <form
+                                            method="post"
+                                            action="{% url 'core:supplier_toggle_status' supplier.pk %}"
+                                        >
+                                            {% csrf_token %}
+
+                                            {% if supplier.is_active %}
+                                                <button
+                                                    type="submit"
+                                                    class="btn btn-danger btn-sm"
+                                                >
+                                                    Deactivate
+                                                </button>
+                                            {% else %}
+                                                <button
+                                                    type="submit"
+                                                    class="btn btn-secondary btn-sm"
+                                                >
+                                                    Activate
+                                                </button>
+                                            {% endif %}
+                                        </form>
+                                    </div>
+                                </td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <h3>No suppliers found</h3>
+            <p>
+                {% if search_query %}
+                    No suppliers match your search. Try another search term.
+                {% elif status_filter == "active" %}
+                    Your organization has no active suppliers yet.
+                {% elif status_filter == "inactive" %}
+                    There are no inactive suppliers.
+                {% else %}
+                    Your supplier directory is currently empty.
+                {% endif %}
+            </p>
+
+            {% if can_manage_suppliers %}
+                <a href="{% url 'core:supplier_create' %}" class="btn btn-primary">
+                    Add your first supplier
+                </a>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

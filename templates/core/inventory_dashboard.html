@@ -1,0 +1,285 @@
+
+{% extends "core/base.html" %}
+
+{% block title %}Overview | PharmaGuard AI{% endblock %}
+
+{% block content %}
+<div class="page-content">
+
+    {% if not membership %}
+        <div class="empty-access">
+            <h2>No active facility found</h2>
+            <p>
+                Your account currently has no active pharmacy facility
+                membership. Contact your organization administrator
+                to restore your access.
+            </p>
+        </div>
+    {% else %}
+
+        <section class="page-heading">
+            <div>
+                <h1>Good day, {{ request.user.display_name|default:"there" }}</h1>
+                <p>
+                    Here's what's happening across your pharmacy today.
+                </p>
+            </div>
+
+            <div class="facility-chip">
+                Facility:
+                <span>{{ facility.name }}</span>
+            </div>
+        </section>
+
+        <section class="stats-grid">
+
+            <article class="stat-card">
+                <div class="stat-top">
+                    <div class="stat-label">Medicines in stock</div>
+                    <div class="stat-icon">▦</div>
+                </div>
+                <div class="stat-value">{{ total_medicines }}</div>
+                <div class="stat-description">
+                    Distinct medicines with available stock
+                </div>
+            </article>
+
+            <article class="stat-card">
+                <div class="stat-top">
+                    <div class="stat-label">Available stock units</div>
+                    <div class="stat-icon">▤</div>
+                </div>
+                <div class="stat-value">{{ total_stock_units }}</div>
+                <div class="stat-description">
+                    Active, unexpired stock units
+                </div>
+            </article>
+
+            <article class="stat-card warning">
+                <div class="stat-top">
+                    <div class="stat-label">Low-stock medicines</div>
+                    <div class="stat-icon">!</div>
+                </div>
+                <div class="stat-value">{{ low_stock_count }}</div>
+                <div class="stat-description">
+                    At or below their reorder level
+                </div>
+            </article>
+
+            <article class="stat-card danger">
+                <div class="stat-top">
+                    <div class="stat-label">Expiring within 30 days</div>
+                    <div class="stat-icon">◷</div>
+                </div>
+                <div class="stat-value">{{ expiring_count }}</div>
+                <div class="stat-description">
+                    Active batches approaching expiry
+                </div>
+            </article>
+
+        </section>
+
+        <section class="content-grid">
+
+            <div>
+                <article class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <div class="panel-title">Low-stock alerts</div>
+                            <div class="panel-subtitle">
+                                Medicines requiring replenishment attention
+                            </div>
+                        </div>
+                        <span class="count-badge warning">
+                            {{ low_stock_count }}
+                        </span>
+                    </div>
+
+                    <div class="panel-body">
+                        {% if low_stock_items %}
+                            <div class="stock-list">
+                                {% for item in low_stock_items %}
+                                    <div class="stock-item">
+                                        <div>
+                                            <div class="stock-name">
+                                                {{ item.medicine.generic_name }}
+                                                {% if item.medicine.brand_name %}
+                                                    ({{ item.medicine.brand_name }})
+                                                {% endif %}
+                                            </div>
+                                            <div class="stock-meta">
+                                                {{ item.medicine.strength }}
+                                                · Reorder level:
+                                                {{ item.reorder_level }}
+                                            </div>
+                                        </div>
+
+                                        <div class="stock-quantity">
+                                            {{ item.current_stock|default:0 }}
+                                            <small>Available units</small>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="empty-state">
+                                <strong>No low-stock alerts</strong>
+                                Your configured medicine stock levels
+                                currently look healthy.
+                            </div>
+                        {% endif %}
+                    </div>
+                </article>
+
+                <article class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <div class="panel-title">Recent stock batches</div>
+                            <div class="panel-subtitle">
+                                Latest batches recorded at this facility
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel-body">
+                        {% if recent_batches %}
+                            <div style="overflow-x:auto;">
+                                <table class="activity-table">
+                                    <thead>
+                                    <tr>
+                                        <th>Medicine</th>
+                                        <th>Batch</th>
+                                        <th>Quantity</th>
+                                        <th>Expiry</th>
+                                        <th>Status</th>
+                                    </tr>
+                                    </thead>
+
+                                    <tbody>
+                                    {% for batch in recent_batches %}
+                                        <tr>
+                                            <td>
+                                                {{ batch.medicine.generic_name }}
+                                            </td>
+                                            <td>{{ batch.batch_number }}</td>
+                                            <td>{{ batch.quantity_remaining }}</td>
+                                            <td>{{ batch.expiry_date|date:"d M Y" }}</td>
+                                            <td>
+                                                {% if batch.status == "ACTIVE" %}
+                                                    <span class="status-pill">Active</span>
+                                                {% elif batch.status == "QUARANTINED" %}
+                                                    <span class="status-pill warning">Quarantined</span>
+                                                {% elif batch.status == "EXPIRED" %}
+                                                    <span class="status-pill danger">Expired</span>
+                                                {% else %}
+                                                    <span class="status-pill warning">
+                                                        {{ batch.get_status_display }}
+                                                    </span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <div class="empty-state">
+                                <strong>No stock batches recorded yet</strong>
+                                Your recent stock receipts will appear here.
+                            </div>
+                        {% endif %}
+                    </div>
+                </article>
+            </div>
+
+            <div>
+                <article class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <div class="panel-title">Expiry intelligence</div>
+                            <div class="panel-subtitle">
+                                Stock requiring expiry attention
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel-body">
+                        <div class="quick-info">
+                            <div class="quick-info-row">
+                                <span class="quick-info-label">
+                                    Expiring within 30 days
+                                </span>
+                                <span class="quick-info-value">
+                                    {{ expiring_count }}
+                                </span>
+                            </div>
+
+                            <div class="quick-info-row">
+                                <span class="quick-info-label">
+                                    Expired batches with remaining stock
+                                </span>
+                                <span class="quick-info-value">
+                                    {{ expired_count }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <div class="panel-title">Facility information</div>
+                            <div class="panel-subtitle">
+                                Your current working environment
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel-body">
+                        <div class="quick-info">
+                            <div class="quick-info-row">
+                                <span class="quick-info-label">
+                                    Organization
+                                </span>
+                                <span class="quick-info-value">
+                                    {{ organization.name }}
+                                </span>
+                            </div>
+
+                            <div class="quick-info-row">
+                                <span class="quick-info-label">
+                                    Facility
+                                </span>
+                                <span class="quick-info-value">
+                                    {{ facility.name }}
+                                </span>
+                            </div>
+
+                            <div class="quick-info-row">
+                                <span class="quick-info-label">
+                                    Facility type
+                                </span>
+                                <span class="quick-info-value">
+                                    {{ facility.get_facility_type_display }}
+                                </span>
+                            </div>
+
+                            <div class="quick-info-row">
+                                <span class="quick-info-label">
+                                    Your role
+                                </span>
+                                <span class="quick-info-value">
+                                    {{ membership.get_role_display }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            </div>
+
+        </section>
+    {% endif %}
+
+</div>
+{% endblock %}

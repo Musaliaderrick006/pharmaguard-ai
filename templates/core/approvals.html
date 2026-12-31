@@ -1,0 +1,8 @@
+{% extends "core/base.html" %}
+{% block title %}Adjustment approvals{% endblock %}
+{% block content %}
+<section class="page-heading"><div><h1>Adjustment approvals</h1></div></section>
+<section class="panel"><div class="panel-body">{% for i in items %}<p>{{ i.batch.medicine }}, batch {{ i.batch.batch_number }}: {{ i.expected|floatformat:"-3" }} to {{ i.counted|floatformat:"-3" }}. {{ i.reason }} ({{ i.requested_by.email }}) {{ i.get_status_display }}</p>
+{% if i.status == "pending" %}<form method="post" class="inventory-filter-actions">{% csrf_token %}<input type="hidden" name="id" value="{{ i.pk }}"><button class="btn btn-primary" name="action" value="approve">Approve</button><button class="btn btn-secondary" name="action" value="reject">Reject</button></form>{% endif %}
+{% empty %}<p>Nothing to approve.</p>{% endfor %}</div></section>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "core/base.html" %}
+{% block title %}My dashboard{% endblock %}
+{% block content %}
+<section class="page-heading"><div><h1>My dashboard</h1><p>{{ membership.facility.name }}: {{ membership.get_role_display }}</p></div></section>
+<div class="dash-cards">{% for label, value in cards %}<section class="panel"><div class="panel-body"><p>{{ label }}</p><h2>{{ value|floatformat:"2g" }}</h2></div></section>{% endfor %}</div>
+{% if bars %}<section class="panel"><div class="panel-body"><h2>Sales, last 14 days (before refunds)</h2>{% for day, value, width in bars %}<div class="dash-row"><span>{{ day|date:"d M" }}</span><div class="dash-track"><div class="dash-bar" style="width: {{ width }}%"></div></div><span>{{ value|floatformat:"0g" }}</span></div>{% endfor %}</div></section>{% endif %}
+{% if alerts %}<section class="panel"><div class="panel-body"><h2>Needs attention</h2>{% for label, count, target in alerts %}<p><a href="{% url target %}">{{ label }}</a>: <strong>{{ count }}</strong></p>{% endfor %}</div></section>{% endif %}
+{% endblock %}

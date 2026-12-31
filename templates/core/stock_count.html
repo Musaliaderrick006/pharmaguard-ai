@@ -1,0 +1,17 @@
+{% extends "core/base.html" %}
+{% block title %}Stock count | PharmaGuard AI{% endblock %}
+{% block content %}
+<section class="page-heading"><div><h1>Stock count and adjustments</h1><p>Type what is physically on the shelf. Leave a box empty to skip that batch.</p></div></section>
+<section class="panel"><div class="panel-body">
+<form method="get" class="inventory-filters"><input type="search" name="q" value="{{ q }}" placeholder="Generic name (includes empty batches)" class="form-control"><button class="btn btn-secondary">Search</button></form>
+<form method="post">{% csrf_token %}
+<div class="inventory-table-scroll"><table class="inventory-table">
+<thead><tr><th>Medicine</th><th>Batch</th><th>Expiry</th><th>System quantity</th><th>Counted</th></tr></thead><tbody>
+{% for b in batches %}<tr><td>{{ b.medicine }}</td><td>{{ b.batch_number }}</td><td>{{ b.expiry_date|date:"d M Y" }}</td><td>{{ b.quantity_remaining|floatformat:"-3" }}</td>
+<td><input type="hidden" name="batch" value="{{ b.pk }}"><input type="hidden" name="expected_{{ b.pk }}" value="{{ b.quantity_remaining|stringformat:'s' }}"><input type="number" step="0.001" min="0" name="counted_{{ b.pk }}" aria-label="Counted quantity" class="form-control"></td></tr>
+{% empty %}<tr><td colspan="5">No batches found.</td></tr>{% endfor %}
+</tbody></table></div>
+<p><input type="text" name="reason" placeholder="Reason, e.g. monthly count or breakage" class="form-control" required></p>
+<button class="btn btn-primary">Save count</button>
+</form></div></section>
+{% endblock %}

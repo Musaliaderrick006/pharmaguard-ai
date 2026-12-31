@@ -1,0 +1,10 @@
+{% extends "core/base.html" %}
+{% block title %}Expenses{% endblock %}
+{% block content %}
+<section class="page-heading"><div><h1>Expenses</h1><p>Rent, salaries and other running costs. Do not enter medicine purchases here.</p></div></section>
+{% if can_edit %}<section class="panel"><div class="panel-body"><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary">Record expense</button></form></div></section>{% endif %}
+<section class="panel"><div class="panel-body"><div class="inventory-table-scroll"><table class="inventory-table"><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>KSh</th><th></th></tr></thead><tbody>
+{% for e in expenses %}<tr><td>{{ e.date|date:"d M Y" }}</td><td>{{ e.get_category_display }}</td><td>{{ e.description }}</td><td>{{ e.amount }}</td><td>{% if e.voided %}Voided{% elif can_edit %}<form method="post" action="{% url 'core:void_expense' e.pk %}">{% csrf_token %}<button class="btn btn-secondary">Void</button></form>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5">No expenses recorded.</td></tr>{% endfor %}
+</tbody></table></div></div></section>
+{% endblock %}

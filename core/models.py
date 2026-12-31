@@ -702,3 +702,255 @@ class StockMovement(models.Model):
 
     def __str__(self):
         return f"{self.get_movement_type_display()} - {self.batch}"
+
+
+class Sale(models.Model):
+    class Payment(models.TextChoices):
+        CASH = "cash", "Cash"
+        MPESA = "mpesa", "M-Pesa"
+        CARD = "card", "Card"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    token = models.UUIDField(unique=True, editable=False)
+    number = models.CharField(max_length=30, unique=True)
+    facility = models.ForeignKey(Facility, on_delete=models.PROTECT, related_name="sales")
+    cashier = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="sales")
+    payment_method = models.CharField(max_length=10, choices=Payment.choices)
+    payment_reference = models.CharField(max_length=50, blank=True)
+    prescription_reference = models.CharField(max_length=100, blank=True)
+    total = models.DecimalField(max_digits=14, decimal_places=2)
+    discount = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    amount_paid = models.DecimalField(max_digits=14, decimal_places=2)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    @property
+    def change(self):
+        return self.amount_paid - self.total
+
+
+class SaleItem(models.Model):
+    sale = models.ForeignKey(Sale, on_delete=models.PROTECT, related_name="items")
+    batch = models.ForeignKey(StockBatch, on_delete=models.PROTECT, related_name="sale_items")
+    quantity = models.DecimalField(max_digits=12, decimal_places=3)
+    unit_price = models.DecimalField(max_digits=14, decimal_places=2)
+    line_total = models.DecimalField(max_digits=14, decimal_places=2)
+
+
+class PurchaseOrder(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Awaiting approval"
+        APPROVED = "approved", "Approved"
+        RECEIVED = "received", "Fully received"
+        CANCELLED = "cancelled", "Cancelled"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    number = models.CharField(max_length=30, unique=True)
+    facility = models.ForeignKey(Facility, on_delete=models.PROTECT, related_name="purchase_orders")
+    supplier = models.ForeignKey(Supplier, on_delete=models.PROTECT, related_name="purchase_orders")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class PurchaseOrderItem(models.Model):
+    order = models.ForeignKey(PurchaseOrder, on_delete=models.CASCADE, related_name="items")
+    medicine = models.ForeignKey(Medicine, on_delete=models.PROTECT, related_name="+")
+    quantity = models.DecimalField(max_digits=12, decimal_places=3)
+    unit_price = models.DecimalField(max_digits=14, decimal_places=2)
+    received = models.DecimalField(max_digits=12, decimal_places=3, default=0)
+
+    @property
+    def outstanding(self):
+        return self.quantity - self.received
+
+
+class SupplierInvoice(models.Model):
+    order = models.ForeignKey(PurchaseOrder, on_delete=models.PROTECT, related_name="invoices")
+    number = models.CharField(max_length=60)
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    paid = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["order", "number"], name="unique_order_invoice")]
+
+    @property
+    def balance(self):
+        return self.amount - self.paid
+
+
+class SupplierPayment(models.Model):
+    invoice = models.ForeignKey(SupplierInvoice, on_delete=models.PROTECT, related_name="payments")
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    reference = models.CharField(max_length=60)
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class Patient(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    facility = models.ForeignKey(Facility, on_delete=models.PROTECT, related_name="patients")
+    full_name = models.CharField(max_length=200)
+    date_of_birth = models.DateField(null=True, blank=True)
+    phone_number = models.CharField(max_length=30, blank=True)
+    allergies = models.TextField(blank=True, help_text="One per line. Write 'None known' if checked.")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["full_name"]
+
+
+class PatientAccessLog(models.Model):
+    patient = models.ForeignKey(Patient, on_delete=models.PROTECT, related_name="access_log")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class Prescription(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Awaiting review"
+        APPROVED = "approved", "Approved"
+        COMPLETED = "completed", "Fully dispensed"
+        REJECTED = "rejected", "Rejected"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    number = models.CharField(max_length=30, unique=True)
+    patient = models.ForeignKey(Patient, on_delete=models.PROTECT, related_name="prescriptions")
+    prescriber_name = models.CharField(max_length=200)
+    prescriber_registration = models.CharField(max_length=60, blank=True)
+    written_on = models.DateField()
+    valid_until = models.DateField()
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class PrescriptionItem(models.Model):
+    prescription = models.ForeignKey(Prescription, on_delete=models.CASCADE, related_name="items")
+    medicine = models.ForeignKey(Medicine, on_delete=models.PROTECT, related_name="+")
+    directions = models.CharField(max_length=255, help_text="Dose, frequency and duration")
+    quantity = models.DecimalField(max_digits=12, decimal_places=3)
+    dispensed = models.DecimalField(max_digits=12, decimal_places=3, default=0)
+
+    @property
+    def outstanding(self):
+        return self.quantity - self.dispensed
+
+
+class Expense(models.Model):
+    class Category(models.TextChoices):
+        RENT = "rent", "Rent"
+        SALARIES = "salaries", "Salaries"
+        UTILITIES = "utilities", "Utilities"
+        LICENCES = "licences", "Licences and fees"
+        TRANSPORT = "transport", "Transport"
+        OTHER = "other", "Other"
+
+    facility = models.ForeignKey(Facility, on_delete=models.PROTECT, related_name="expenses")
+    date = models.DateField()
+    category = models.CharField(max_length=20, choices=Category.choices)
+    description = models.CharField(max_length=200)
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    voided = models.BooleanField(default=False)
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date", "-created_at"]
+
+
+class AuditLog(models.Model):
+    organization = models.ForeignKey(Organization, on_delete=models.PROTECT, related_name="audit_log")
+    facility = models.ForeignKey(Facility, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    action = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class StockTransfer(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    source_batch = models.ForeignKey(StockBatch, on_delete=models.PROTECT, related_name="transfers_out")
+    destination = models.ForeignKey(Facility, on_delete=models.PROTECT, related_name="transfers_in")
+    quantity = models.DecimalField(max_digits=12, decimal_places=3)
+    received_quantity = models.DecimalField(max_digits=12, decimal_places=3, null=True, blank=True)
+    note = models.CharField(max_length=255, blank=True)
+    sent_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    received_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class SaleReturn(models.Model):
+    token = models.UUIDField()
+    item = models.ForeignKey(SaleItem, on_delete=models.PROTECT, related_name="returns")
+    quantity = models.DecimalField(max_digits=12, decimal_places=3)
+    refund = models.DecimalField(max_digits=14, decimal_places=2)
+    restocked = models.BooleanField(default=False)
+    reason = models.CharField(max_length=255)
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["token", "item"], name="unique_return_submit")]
+
+
+class SupplierReturn(models.Model):
+    token = models.UUIDField(unique=True)
+    batch = models.ForeignKey(StockBatch, on_delete=models.PROTECT, related_name="supplier_returns")
+    quantity = models.DecimalField(max_digits=12, decimal_places=3)
+    credit = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    credit_note = models.CharField(max_length=60, blank=True)
+    reason = models.CharField(max_length=255)
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class AdjustmentRequest(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Waiting for approval"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+
+    batch = models.ForeignKey(StockBatch, on_delete=models.PROTECT, related_name="adjustment_requests")
+    expected = models.DecimalField(max_digits=12, decimal_places=3)
+    counted = models.DecimalField(max_digits=12, decimal_places=3)
+    reason = models.CharField(max_length=255)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class TransferRequest(models.Model):
+    requester = models.ForeignKey(Facility, on_delete=models.PROTECT, related_name="transfer_requests_made")
+    source = models.ForeignKey(Facility, on_delete=models.PROTECT, related_name="transfer_requests_received")
+    medicine = models.ForeignKey(Medicine, on_delete=models.PROTECT, related_name="+")
+    quantity = models.DecimalField(max_digits=12, decimal_places=3)
+    status = models.CharField(max_length=10, default="open")
+    transfer = models.ForeignKey(StockTransfer, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]

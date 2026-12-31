@@ -1,0 +1,15 @@
+{% extends "core/base.html" %}
+{% block title %}Purchase orders{% endblock %}
+{% block content %}
+<section class="page-heading"><div><h1>Purchase orders</h1></div></section>
+<section class="panel"><div class="panel-body"><h2>New order</h2>
+{% if error %}<div class="app-message error" role="alert">{{ error }}</div>{% endif %}
+<form method="post">{% csrf_token %}{{ lines.management_form }}
+<p><select name="supplier" class="form-control" aria-label="Supplier" required><option value="">Select supplier</option>{% for s in suppliers %}<option value="{{ s.pk }}">{{ s.name }}</option>{% endfor %}</select></p>
+{% for line in lines %}<div class="inventory-filters">{{ line.medicine }} {{ line.quantity }} {{ line.unit_price }}</div>{% endfor %}
+<small>Each line: medicine, quantity, price per unit (KSh).</small>
+<p><button class="btn btn-primary">Create order</button></p></form></div></section>
+<section class="panel"><div class="panel-body"><table class="inventory-table"><thead><tr><th>Order</th><th>Supplier</th><th>Date</th><th>Status</th></tr></thead><tbody>
+{% for o in orders %}<tr><td><a href="{% url 'core:order_detail' o.pk %}">{{ o.number }}</a></td><td>{{ o.supplier.name }}</td><td>{{ o.created_at|date:"d M Y" }}</td><td>{{ o.get_status_display }}</td></tr>
+{% empty %}<tr><td colspan="4">No orders yet.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

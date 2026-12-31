@@ -1,0 +1,8 @@
+{% extends "core/base.html" %}
+{% block title %}Controlled medicines register{% endblock %}
+{% block content %}
+<section class="page-heading"><div><h1>Controlled medicines register</h1></div></section>
+<section class="panel"><div class="panel-body"><div class="inventory-table-scroll"><table class="inventory-table"><thead><tr><th>Date</th><th>Medicine</th><th>Batch</th><th>Entry</th><th>Quantity</th><th>Balance</th><th>Patient and prescriber</th><th>By</th></tr></thead><tbody>
+{% for m, balance, rx in rows %}<tr><td>{{ m.created_at|date:"d M Y H:i" }}</td><td>{{ m.batch.medicine }}</td><td>{{ m.batch.batch_number }}</td><td>{{ m.get_movement_type_display }}</td><td>{{ m.quantity|floatformat:"-3" }}</td><td>{{ balance|floatformat:"-3" }}</td><td>{% if rx %}{{ rx.patient.full_name }}; {{ rx.prescriber_name }} {{ rx.prescriber_registration }}{% endif %}</td><td>{{ m.performed_by.email }}</td></tr>
+{% empty %}<tr><td colspan="8">No controlled medicine entries.</td></tr>{% endfor %}</tbody></table></div></div></section>
+{% endblock %}

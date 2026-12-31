@@ -1,0 +1,14 @@
+{% extends "core/base.html" %}
+{% block title %}Staff{% endblock %}
+{% block content %}
+<section class="page-heading"><div><h1>Staff at {{ membership.facility.name }}</h1></div></section>
+{% if link %}<section class="panel"><div class="panel-body"><p>Send this private link to the staff member. It is shown only now.</p><input class="form-control" readonly value="{{ link }}" aria-label="Password link"></div></section>{% endif %}
+<section class="panel"><div class="panel-body">
+{% for m in members %}<form method="post" class="inventory-filters">{% csrf_token %}<input type="hidden" name="member" value="{{ m.pk }}">
+<strong>{{ m.user.display_name|default:m.user.email }}</strong> {{ m.user.email }} ({{ m.get_status_display }})
+<select name="role" class="form-control" aria-label="Role">{% for v, l in roles %}<option value="{{ v }}" {% if v == m.role %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+<button class="btn btn-secondary" name="action" value="role">Change role</button><button class="btn btn-secondary" name="action" value="toggle">Suspend or restore</button><button class="btn btn-secondary" name="action" value="link">Password link</button></form>{% endfor %}
+</div></section>
+<section class="panel"><div class="panel-body"><h2>Add staff</h2>{% if error %}<div class="app-message error" role="alert">{{ error }}</div>{% endif %}
+<form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary" name="action" value="add">Add</button></form></div></section>
+{% endblock %}

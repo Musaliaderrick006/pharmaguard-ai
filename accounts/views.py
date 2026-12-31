@@ -126,10 +126,9 @@ def login_view(request):
         return redirect("dashboard")
 
     if request.method == "POST":
-        form = AuthenticationForm(
-            request,
-            data=request.POST,
-        )
+        data = request.POST.copy()
+        data["username"] = data.get("username", "").strip().lower()
+        form = AuthenticationForm(request, data=data)
 
         if form.is_valid():
             login(request, form.get_user())
@@ -140,6 +139,7 @@ def login_view(request):
             )
 
             return redirect("dashboard")
+
     else:
         form = AuthenticationForm(request)
 
@@ -166,48 +166,15 @@ def logout_view(request):
 
 @login_required
 def dashboard_view(request):
-    """Display the user's first active and authorized facility."""
+    """Keep the previous dashboard URL working."""
 
-    active_membership = (
-        FacilityMembership.objects.filter(
-            user=request.user,
-            status=FacilityMembership.Status.ACTIVE,
-            facility__is_active=True,
-            facility__organization__is_active=True,
-            facility__organization__memberships__user=request.user,
-            facility__organization__memberships__status=(
-                OrganizationMembership.Status.ACTIVE
-            ),
-        )
-        .select_related(
-            "facility",
-            "facility__organization",
-        )
-        .distinct()
-        .first()
-    )
+    return redirect("core:inventory_dashboard")
 
-    context = {
-        "membership": active_membership,
-        "facility": (
-            active_membership.facility
-            if active_membership
-            else None
-        ),
-        "organization": (
-            active_membership.facility.organization
-            if active_membership
-            else None
-        ),
-    }
 
-    return render(
-        request,
-        "dashboard/index.html",
-        context,
-    )
 def home_view(request):
-    """Redirect visitors to the appropriate starting page."""
+    """Send authenticated users to the main application."""
+
     if request.user.is_authenticated:
-        return redirect("dashboard")
+        return redirect("core:inventory_dashboard")
+
     return redirect("login")

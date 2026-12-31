@@ -4,13 +4,13 @@ from datetime import date
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Q
 from django.utils import timezone
 
 from .models import (
     Facility,
     FacilityMembership,
     Medicine,
+    OrganizationMembership,
     StockBatch,
     StockMovement,
     Supplier,
@@ -30,6 +30,7 @@ RECEIVE_ROLES = {
 }
 
 DISPENSE_ROLES = {
+    FacilityMembership.Role.CASHIER,
     FacilityMembership.Role.FACILITY_ADMIN,
     FacilityMembership.Role.MANAGER,
     FacilityMembership.Role.PHARMACIST,
@@ -79,8 +80,8 @@ def _require_positive_quantity(value, field_name="quantity"):
 
 def _check_facility_access(user, facility, allowed_roles):
     """
-    Verify that the user has an active membership
-    with an appropriate role in the requested facility.
+    Verify that the user has active organization and facility
+    memberships with an appropriate role in the requested facility.
     """
 
     if not user or not user.is_authenticated:
@@ -94,6 +95,19 @@ def _check_facility_access(user, facility, allowed_roles):
 
     if not facility.organization.is_active:
         raise ValidationError("This organization is inactive.")
+
+    organization_membership_exists = (
+        OrganizationMembership.objects.filter(
+            user=user,
+            organization=facility.organization,
+            status=OrganizationMembership.Status.ACTIVE,
+        ).exists()
+    )
+
+    if not organization_membership_exists:
+        raise PermissionDenied(
+            "You do not have an active membership in this organization."
+        )
 
     membership = FacilityMembership.objects.filter(
         user=user,
@@ -155,14 +169,12 @@ def receive_stock(
     Both operations succeed or fail together.
     """
 
-    # Check permissions.
     _check_facility_access(
         user,
         facility,
         RECEIVE_ROLES,
     )
 
-    # Validate medicine.
     if not isinstance(medicine, Medicine):
         raise ValidationError("A valid medicine must be selected.")
 
@@ -174,7 +186,6 @@ def receive_stock(
             "This medicine does not belong to the facility's organization."
         )
 
-    # Validate supplier.
     if supplier is not None:
         if not isinstance(supplier, Supplier):
             raise ValidationError("A valid supplier must be selected.")
@@ -187,7 +198,6 @@ def receive_stock(
                 "This supplier does not belong to the facility's organization."
             )
 
-    # Validate batch details.
     if not isinstance(batch_number, str) or not batch_number.strip():
         raise ValidationError({
             "batch_number": "A batch number is required."
@@ -225,7 +235,6 @@ def receive_stock(
             "Cost price and selling price cannot be negative."
         )
 
-    # Create the batch.
     batch = StockBatch(
         facility=facility,
         medicine=medicine,
@@ -244,7 +253,6 @@ def receive_stock(
     batch.full_clean()
     batch.save()
 
-    # Record the receipt.
     movement = StockMovement(
         facility=facility,
         batch=batch,
@@ -290,14 +298,12 @@ def dispense_stock(
     is rolled back.
     """
 
-    # Check permissions.
     _check_facility_access(
         user,
         facility,
         DISPENSE_ROLES,
     )
 
-    # Validate medicine.
     if not isinstance(medicine, Medicine):
         raise ValidationError("A valid medicine must be selected.")
 
@@ -313,10 +319,6 @@ def dispense_stock(
 
     today = timezone.localdate()
 
-    # Retrieve eligible batches in FEFO order.
-    #
-    # select_for_update() requests row locks on databases
-    # that support them, such as PostgreSQL.
     batches = list(
         StockBatch.objects.select_for_update()
         .filter(
@@ -333,7 +335,6 @@ def dispense_stock(
         )
     )
 
-    # Calculate available stock.
     available_quantity = sum(
         (batch.quantity_remaining for batch in batches),
         Decimal("0"),
@@ -349,7 +350,6 @@ def dispense_stock(
     remaining_to_dispense = quantity
     movements = []
 
-    # Consume stock from earliest-expiring batches first.
     for batch in batches:
 
         if remaining_to_dispense <= 0:
@@ -373,7 +373,6 @@ def dispense_stock(
             ]
         )
 
-        # Record the movement for this batch.
         movement = StockMovement(
             facility=facility,
             batch=batch,
@@ -393,7 +392,6 @@ def dispense_stock(
         remaining_to_dispense -= quantity_to_dispense
 
     if remaining_to_dispense != 0:
-        # Defensive safeguard: do not allow partial dispensing.
         raise ValidationError(
             "The requested quantity could not be fully dispensed."
         )

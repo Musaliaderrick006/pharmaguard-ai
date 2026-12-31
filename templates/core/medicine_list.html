@@ -1,0 +1,205 @@
+
+{% extends "core/base.html" %}
+
+{% block title %}Medicine Catalogue | PharmaGuard AI{% endblock %}
+
+{% block content %}
+<div class="page-content">
+
+    <div class="page-heading">
+        <div>
+            <h1>Medicine Catalogue</h1>
+            <p>Manage the medicines registered across your organization.</p>
+        </div>
+
+        {% if can_manage_medicines %}
+            <a href="{% url 'core:medicine_create' %}" class="btn btn-primary">
+                + Add medicine
+            </a>
+        {% endif %}
+    </div>
+
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <div class="panel-title">Registered medicines</div>
+                <div class="panel-subtitle">
+                    {{ total_medicines }} medicine{{ total_medicines|pluralize }} displayed
+                </div>
+            </div>
+            <span class="count-badge">{{ total_medicines }}</span>
+        </div>
+
+        <div class="panel-body">
+
+            <form method="get" class="catalogue-filters">
+                <div class="filter-search">
+                    <label for="medicine-search">Search catalogue</label>
+                    <input
+                        type="search"
+                        id="medicine-search"
+                        name="q"
+                        value="{{ search_query }}"
+                        placeholder="Search generic name, brand, strength or barcode..."
+                    >
+                </div>
+
+                <div class="filter-status">
+                    <label for="medicine-status">Status</label>
+                    <select id="medicine-status" name="status">
+                        <option value="active" {% if status_filter == "active" %}selected{% endif %}>
+                            Active medicines
+                        </option>
+                        <option value="inactive" {% if status_filter == "inactive" %}selected{% endif %}>
+                            Inactive medicines
+                        </option>
+                        <option value="all" {% if status_filter == "all" %}selected{% endif %}>
+                            All medicines
+                        </option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-secondary">
+                    Apply filters
+                </button>
+
+                <a href="{% url 'core:medicine_list' %}" class="filter-reset">
+                    Reset
+                </a>
+            </form>
+
+            {% if medicines %}
+                <div class="table-scroll">
+                    <table class="activity-table medicine-table">
+                        <thead>
+                            <tr>
+                                <th>Medicine</th>
+                                <th>Strength</th>
+                                <th>Dosage form</th>
+                                <th>Unit</th>
+                                <th>Classification</th>
+                                <th>Status</th>
+                                {% if can_manage_medicines %}
+                                    <th>Actions</th>
+                                {% endif %}
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for medicine in medicines %}
+                                <tr>
+                                    <td>
+                                        <div class="medicine-name">
+                                            {{ medicine.generic_name }}
+                                        </div>
+
+                                        {% if medicine.brand_name %}
+                                            <div class="medicine-meta">
+                                                Brand: {{ medicine.brand_name }}
+                                            </div>
+                                        {% endif %}
+
+                                        {% if medicine.barcode %}
+                                            <div class="medicine-meta">
+                                                Barcode: {{ medicine.barcode }}
+                                            </div>
+                                        {% endif %}
+                                    </td>
+
+                                    <td>{{ medicine.strength|default:"—" }}</td>
+                                    <td>{{ medicine.get_dosage_form_display }}</td>
+                                    <td>{{ medicine.unit_of_measure }}</td>
+
+                                    <td>
+                                        {% if medicine.is_controlled %}
+                                            <span class="status-pill danger">Controlled</span>
+                                        {% elif medicine.requires_prescription %}
+                                            <span class="status-pill warning">Prescription</span>
+                                        {% else %}
+                                            <span class="status-pill">General</span>
+                                        {% endif %}
+
+                                        {% if medicine.is_high_alert %}
+                                            <div class="medicine-flag">High alert</div>
+                                        {% endif %}
+
+                                        {% if medicine.requires_cold_chain %}
+                                            <div class="medicine-flag">Cold chain</div>
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        {% if medicine.is_active %}
+                                            <span class="status-pill">Active</span>
+                                        {% else %}
+                                            <span class="status-pill danger">Inactive</span>
+                                        {% endif %}
+                                    </td>
+
+                                    {% if can_manage_medicines %}
+                                        <td>
+                                            <div class="medicine-actions">
+                                                <a
+                                                    href="{% url 'core:medicine_update' medicine.pk %}"
+                                                    class="table-action"
+                                                >
+                                                    Edit
+                                                </a>
+
+                                                <form
+                                                    method="post"
+                                                    action="{% url 'core:medicine_toggle_status' medicine.pk %}"
+                                                >
+                                                    {% csrf_token %}
+                                                    <button
+                                                        type="submit"
+                                                        class="table-action {% if medicine.is_active %}action-danger{% endif %}"
+                                                    >
+                                                        {% if medicine.is_active %}
+                                                            Deactivate
+                                                        {% else %}
+                                                            Activate
+                                                        {% endif %}
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    {% endif %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+            {% else %}
+                <div class="empty-state">
+                    <strong>No medicines found</strong>
+
+                    {% if search_query %}
+                        Try a different search term or reset your filters.
+                    {% elif status_filter == "inactive" %}
+                        There are no inactive medicines matching this view.
+                    {% else %}
+                        Your medicine catalogue is empty. Add your first medicine to get started.
+                    {% endif %}
+
+                    {% if can_manage_medicines %}
+                        <div class="empty-action">
+                            <a href="{% url 'core:medicine_create' %}" class="btn btn-primary">
+                                Add your first medicine
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            {% endif %}
+
+        </div>
+    </section>
+
+    <div class="catalogue-note">
+        <strong>Important:</strong>
+        Deactivating a medicine does not delete its existing stock batches or movement history.
+    </div>
+
+</div>
+{% endblock %}

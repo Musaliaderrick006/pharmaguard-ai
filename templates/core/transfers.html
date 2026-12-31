@@ -1,0 +1,15 @@
+{% extends "core/base.html" %}
+{% block title %}Stock transfers{% endblock %}
+{% block content %}
+<section class="page-heading"><div><h1>Stock transfers</h1><p>From {{ membership.facility.name }}</p></div></section>
+<section class="panel"><div class="panel-body"><h2>Send stock</h2>{% if others %}<form method="post" class="inventory-filters">{% csrf_token %}
+<select name="batch" class="form-control" aria-label="Batch" required>{% for b in batches %}<option value="{{ b.pk }}">{{ b.medicine }}, batch {{ b.batch_number }} ({{ b.quantity_remaining|floatformat:"-3" }}, expires {{ b.expiry_date|date:"d M Y" }})</option>{% endfor %}</select>
+<select name="destination" class="form-control" aria-label="Destination">{% for f in others %}<option value="{{ f.pk }}">{{ f.name }}</option>{% endfor %}</select>
+<input type="number" step="0.001" min="0.001" name="quantity" placeholder="Quantity" class="form-control" required><button class="btn btn-primary" name="action" value="send">Send</button></form>
+{% else %}<p>Add a second facility first.</p>{% endif %}</div></section>
+<section class="panel"><div class="panel-body"><h2>Incoming</h2>
+{% for t in incoming %}<p>{{ t.source_batch.medicine }}: {{ t.quantity|floatformat:"-3" }} from {{ t.source_batch.facility.name }}{% if t.received_quantity is not None %}, received {{ t.received_quantity|floatformat:"-3" }} {{ t.note }}{% endif %}</p>
+{% if t.received_quantity is None %}<form method="post" class="inventory-filters">{% csrf_token %}<input type="hidden" name="transfer" value="{{ t.pk }}"><input type="number" step="0.001" min="0" name="quantity" placeholder="Quantity received" class="form-control" required><input name="note" placeholder="Note if short" class="form-control"><button class="btn btn-primary" name="action" value="receive">Confirm receipt</button></form>{% endif %}
+{% empty %}<p>None.</p>{% endfor %}</div></section>
+<section class="panel"><div class="panel-body"><h2>Sent</h2>{% for t in outgoing %}<p>{{ t.source_batch.medicine }}: {{ t.quantity|floatformat:"-3" }} to {{ t.destination.name }}{% if t.received_quantity is None %} (in transit){% else %}, received {{ t.received_quantity|floatformat:"-3" }} {{ t.note }}{% endif %}</p>{% empty %}<p>None.</p>{% endfor %}</div></section>
+{% endblock %}

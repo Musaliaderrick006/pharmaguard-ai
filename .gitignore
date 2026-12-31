@@ -1,12 +1,9 @@
 ﻿.venv/
+venv/
 __pycache__/
-*.py[cod]
-*.sqlite3
-db.sqlite3
+*.pyc
 .env
+*.db
+*.sqlite3
 .idea/
-.pytest_cache/
-.coverage
-htmlcov/
-staticfiles/
-media/
+.DS_Store

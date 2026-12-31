@@ -1,0 +1,8 @@
+{% extends "core/base.html" %}
+{% block title %}Patient record{% endblock %}
+{% block content %}
+<section class="page-heading"><div><h1>{{ patient.full_name }}</h1><p>{{ patient.date_of_birth|date:"d M Y" }} {{ patient.phone_number }}</p><p><strong>Allergies:</strong> {{ patient.allergies|default:"Not recorded"|linebreaksbr }}</p></div></section>
+<section class="panel"><div class="panel-body"><h2>Prescriptions</h2>
+{% for r in prescriptions %}<p><a href="{% url 'core:prescription_detail' r.pk %}">{{ r.number }}</a> {{ r.written_on|date:"d M Y" }}: {{ r.get_status_display }}</p>{% empty %}<p>None yet.</p>{% endfor %}</div></section>
+<section class="panel"><div class="panel-body"><h2>New prescription</h2><form method="post">{% csrf_token %}{{ form.as_p }}{{ item.as_p }}<button class="btn btn-primary">Save prescription</button></form></div></section>
+{% endblock %}

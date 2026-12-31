@@ -1,0 +1,207 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101d32">
+
+    <title>{% block title %}PharmaGuard AI{% endblock %}</title>
+
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    {% block extra_css %}{% endblock %}
+<link rel="manifest" href="{% url 'core:manifest' %}">
+<meta name="theme-color" content="#0f766e">
+</head>
+
+<body>
+<div class="app-shell">
+
+    <aside class="sidebar">
+        <a href="{% url 'core:inventory_dashboard' %}" class="brand">
+            <div class="brand-mark">P</div>
+            <div>
+                <div class="brand-name">PharmaGuard AI</div>
+                <div class="brand-subtitle">Pharmacy intelligence</div>
+            </div>
+        </a>
+
+        <button type="button" class="menu-toggle" aria-expanded="false"
+                onclick="this.setAttribute('aria-expanded', this.parentElement.classList.toggle('open'))">Menu</button>
+
+        <nav>
+            <div class="nav-label">Workspace</div>
+
+            <a href="{% url 'core:inventory_dashboard' %}"
+               class="nav-link {% if request.resolver_match.url_name == 'inventory_dashboard' %}active{% endif %}">
+                <span class="nav-icon">▦</span>
+                Overview
+            </a>
+
+            <div class="nav-label">Management</div>
+
+            <a href="{% url 'core:medicine_list' %}"
+               class="nav-link {% if request.resolver_match.url_name == 'medicine_list' or request.resolver_match.url_name == 'medicine_create' or request.resolver_match.url_name == 'medicine_update' %}active{% endif %}">
+                <span class="nav-icon">▤</span>
+                Medicines
+            </a>
+
+            <a href="{% url 'core:stock_inventory' %}"
+               class="nav-link {% if request.resolver_match.url_name == 'stock_inventory' %}active{% endif %}">
+                <span class="nav-icon">▣</span>
+                Inventory
+            </a>
+
+            <a href="{% url 'core:movement_list' %}" class="nav-link {% if request.resolver_match.url_name == 'movement_list' %}active{% endif %}">
+                <span class="nav-icon">&#8644;</span>
+                Stock movements
+            </a>
+
+            <a href="{% url 'core:reorder_levels' %}" class="nav-link {% if request.resolver_match.url_name == 'reorder_levels' %}active{% endif %}">
+                <span class="nav-icon">&#9873;</span>
+                Reorder levels
+            </a>
+
+            <a href="{% url 'core:supplier_list' %}"
+               class="nav-link {% if request.resolver_match.url_name == 'supplier_list' or request.resolver_match.url_name == 'supplier_create' or request.resolver_match.url_name == 'supplier_update' %}active{% endif %}">
+                <span class="nav-icon">♙</span>
+                Suppliers
+            </a>
+
+            <div class="nav-label">Operations</div>
+
+            <a href="{% url 'core:stock_receive' %}"
+               class="nav-link {% if request.resolver_match.url_name == 'stock_receive' %}active{% endif %}">
+                <span class="nav-icon">＋</span>
+                Receive stock
+            </a>
+
+            <a href="{% url 'core:sell' %}" class="nav-link {% if request.resolver_match.url_name == 'sell' %}active{% endif %}">
+                <span class="nav-icon">&#8599;</span>
+                Sell and dispense
+            </a>
+
+            <a href="{% url 'core:sales_list' %}" class="nav-link {% if request.resolver_match.url_name == 'sales_list' %}active{% endif %}">
+                <span class="nav-icon">&#8599;</span>
+                Sales history
+            </a>
+
+            <a href="{% url 'core:expiry_management' %}" class="nav-link {% if request.resolver_match.url_name == 'expiry_management' %}active{% endif %}">
+                <span class="nav-icon">&#9719;</span>
+                Expiry management
+            </a>
+
+            <a href="{% url 'core:stock_count' %}" class="nav-link {% if request.resolver_match.url_name == 'stock_count' %}active{% endif %}">
+                <span class="nav-icon">&#9719;</span>
+                Stock count
+            </a>
+
+            <a href="{% url 'core:order_list' %}" class="nav-link {% if request.resolver_match.url_name == 'order_list' or request.resolver_match.url_name == 'order_detail' %}active{% endif %}">
+                <span class="nav-icon">&#9783;</span>
+                Purchase orders
+            </a>
+
+            <a href="{% url 'core:patient_list' %}" class="nav-link">
+                <span class="nav-icon">&#9877;</span>
+                Patients and prescriptions
+            </a>
+
+            <div class="nav-label">Organization</div>
+            <a href="{% url 'core:facilities' %}" class="nav-link"><span class="nav-icon">&#8962;</span>Facilities</a>
+            <a href="{% url 'core:staff' %}" class="nav-link"><span class="nav-icon">&#9679;</span>Staff</a>
+            <a href="{% url 'core:audit_log' %}" class="nav-link"><span class="nav-icon">&#9776;</span>Audit log</a>
+
+            <a href="{% url 'core:transfers' %}" class="nav-link"><span class="nav-icon">&#8646;</span>Stock transfers</a>
+            <a href="{% url 'core:notifications' %}" class="nav-link"><span class="nav-icon">&#9873;</span>Notifications</a>
+
+            <a href="{% url 'core:supplier_returns' %}" class="nav-link"><span class="nav-icon">&#8617;</span>Supplier returns</a>
+
+            <a href="{% url 'core:approvals' %}" class="nav-link"><span class="nav-icon">&#10003;</span>Approvals</a>
+            <a href="{% url 'core:transfer_requests' %}" class="nav-link"><span class="nav-icon">&#8646;</span>Transfer requests</a>
+            <a href="{% url 'core:controlled_register' %}" class="nav-link"><span class="nav-icon">&#9635;</span>Controlled register</a>
+
+            <a href="{% url 'core:catalogue' %}" class="nav-link"><span class="nav-icon">&#9776;</span>Categories and import</a>
+
+            <div class="nav-label">Insights</div>
+            <a href="{% url 'core:my_dashboard' %}" class="nav-link"><span class="nav-icon">&#9638;</span>My dashboard</a>
+
+            <a href="{% url 'core:reports' %}" class="nav-link {% if request.resolver_match.url_name == 'reports' %}active{% endif %}">
+                <span class="nav-icon">&#9636;</span>
+                Reports
+            </a>
+
+            <a href="{% url 'core:expenses' %}" class="nav-link {% if request.resolver_match.url_name == 'expenses' %}active{% endif %}">
+                <span class="nav-icon">&#8722;</span>
+                Expenses
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="sidebar-note">
+                PharmaGuard AI<br>
+                Intelligent pharmacy management
+            </div>
+        </div>
+    </aside>
+
+    <main class="main-area">
+
+        <header class="topbar">
+            <div>
+                <div class="topbar-title">Pharmacy Management</div>
+                <div class="topbar-subtitle">
+                    Inventory intelligence and operations
+                </div>
+            </div>
+
+            <div class="user-area">
+                <div class="user-avatar">
+                    {{ request.user.display_name|default:request.user.email|first|upper }}
+                </div>
+
+                <div>
+                    <div class="user-name">
+                        {{ request.user.display_name|default:request.user.email }}
+                    </div>
+
+                    <div class="user-role">
+                        {% if membership %}
+                            {{ membership.get_role_display }}
+                        {% else %}
+                            Account
+                        {% endif %}
+                    </div>
+                </div>
+
+                <form method="post"
+                      action="{% url 'logout' %}"
+                      class="logout-form">
+                    {% csrf_token %}
+
+                    <button type="submit" class="logout-button">
+                        Sign out
+                    </button>
+                </form>
+            </div>
+        </header>
+
+        {% if messages %}
+            <div class="message-container" role="status" aria-live="polite">
+                {% for message in messages %}
+                    <div class="app-message {{ message.tags }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+
+    </main>
+</div>
+
+{% block extra_js %}{% endblock %}
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');</script>
+</body>
+</html>

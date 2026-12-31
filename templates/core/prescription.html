@@ -1,0 +1,20 @@
+{% extends "core/base.html" %}
+{% block title %}{{ rx.number }}{% endblock %}
+{% block content %}
+<section class="page-heading"><div><h1>{{ rx.number }}: {{ rx.get_status_display }}</h1>
+<p><a href="{% url 'core:patient_detail' rx.patient.pk %}">{{ rx.patient.full_name }}</a>. Prescriber: {{ rx.prescriber_name }} {{ rx.prescriber_registration }}. Valid until {{ rx.valid_until|date:"d M Y" }}.</p>
+<p><strong>Allergies:</strong> {{ rx.patient.allergies|default:"Not recorded"|linebreaksbr }}</p></div></section>
+<section class="panel"><div class="panel-body">
+{% if error %}<div class="app-message error" role="alert">{{ error }}</div>{% endif %}
+<form method="post">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}">
+{% for i in items %}<p><strong>{{ i.medicine }}</strong>: {{ i.directions }}. Prescribed {{ i.quantity|floatformat:"-3" }}, dispensed {{ i.dispensed|floatformat:"-3" }}
+{% if rx.status == "approved" and can_review and i.outstanding > 0 %}<input type="number" step="0.001" min="0" name="qty_{{ i.pk }}" value="{{ i.entered }}" placeholder="Dispense now" class="form-control">{% endif %}</p>{% endfor %}
+{% if rx.status == "pending" and can_review %}<button class="btn btn-primary" name="action" value="approve">Approve</button> <button class="btn btn-secondary" name="action" value="reject">Reject</button>{% endif %}
+{% if rx.status == "approved" and can_review %}<button class="btn btn-secondary" name="action" value="dispense">Review total</button>
+{% if total is not None %}<h2>Total: KSh {{ total|floatformat:2 }}</h2><input type="hidden" name="expected_total" value="{{ total|stringformat:'s' }}">
+<div class="inventory-filters"><select name="payment_method" class="form-control" aria-label="Payment method">{% for v, l in methods %}<option value="{{ v }}" {% if data.payment_method == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+<input type="number" step="0.01" name="amount_paid" placeholder="Cash received" class="form-control"><input name="payment_reference" placeholder="M-Pesa or card code" class="form-control">
+<input type="hidden" name="action" value="dispense"><button class="btn btn-primary" name="confirm">Dispense</button></div>{% endif %}{% endif %}
+</form></div></section>
+{% if rx.status == "pending" %}<section class="panel"><div class="panel-body"><h2>Add another medicine</h2><form method="post">{% csrf_token %}{{ add.as_p }}<button class="btn btn-secondary" name="action" value="add">Add</button></form></div></section>{% endif %}
+{% endblock %}

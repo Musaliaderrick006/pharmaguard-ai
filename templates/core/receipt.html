@@ -1,0 +1,15 @@
+{% extends "core/base.html" %}
+{% block title %}Receipt {{ sale.number }}{% endblock %}
+{% block content %}
+<section class="panel receipt"><div class="panel-body">
+<h2>{{ sale.facility.organization.name }}</h2>
+<p>{{ sale.facility.name }} {{ sale.facility.phone_number }}<br>Receipt {{ sale.number }}<br>{{ sale.created_at|date:"d M Y H:i" }}<br>Served by {{ sale.cashier.display_name|default:sale.cashier.email }}</p>
+<table class="inventory-table" style="min-width:0"><thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead><tbody>
+{% for i in items %}<tr><td>{{ i.batch.medicine }}<br><small>Batch {{ i.batch.batch_number }}</small></td><td>{{ i.quantity|floatformat:"-3" }}</td><td>{{ i.unit_price }}</td><td>{{ i.line_total }}</td></tr>{% endfor %}
+</tbody></table>
+{% if sale.discount %}<p>Discount: KSh {{ sale.discount }}</p>{% endif %}
+<h3>Total: KSh {{ sale.total }}</h3>
+<p>{{ sale.get_payment_method_display }} {{ sale.payment_reference }}<br>Paid: KSh {{ sale.amount_paid }}<br>Change: KSh {{ sale.change }}</p>
+<p class="no-print"><button class="btn btn-primary" onclick="window.print()">Print</button> <a class="btn btn-secondary" href="{% url 'core:sell' %}">New sale</a> <a class="btn btn-secondary" href="{% url 'core:sale_return' sale.pk %}">Return items</a></p>
+</div></section>
+{% endblock %}

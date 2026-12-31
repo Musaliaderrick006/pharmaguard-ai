@@ -1,0 +1,19 @@
+{% extends "core/base.html" %}
+{% block title %}Reorder levels | PharmaGuard AI{% endblock %}
+{% block content %}
+<section class="page-heading"><div><h1>Reorder levels</h1><p>A medicine counts as low when usable stock is at or below its level.</p></div></section>
+<section class="panel"><div class="panel-body"><div class="inventory-table-scroll"><table class="inventory-table">
+<thead><tr><th>Medicine</th><th>Usable stock</th><th>Reorder level and maximum</th></tr></thead>
+<tbody>
+{% for medicine, stock, setting in rows %}
+<tr><td>{{ medicine }}</td><td>{{ stock|floatformat:"-3" }}</td><td>
+  <form method="post" class="inventory-filter-actions">
+    {% csrf_token %}<input type="hidden" name="medicine" value="{{ medicine.pk }}">
+    <input type="number" step="0.001" min="0" name="reorder_level" value="{{ setting.reorder_level|default_if_none:0|default:0|stringformat:'s' }}" aria-label="Reorder level" class="form-control" required {% if not can_edit %}disabled{% endif %}>
+    <input type="number" step="0.001" min="0" name="maximum_stock_level" value="{{ setting.maximum_stock_level|default_if_none:'' }}" aria-label="Maximum level" placeholder="Maximum" class="form-control" {% if not can_edit %}disabled{% endif %}>
+    {% if can_edit %}<button class="btn btn-primary">Save</button>{% endif %}
+  </form></td></tr>
+{% empty %}<tr><td colspan="3">Add a medicine first.</td></tr>
+{% endfor %}
+</tbody></table></div></div></section>
+{% endblock %}

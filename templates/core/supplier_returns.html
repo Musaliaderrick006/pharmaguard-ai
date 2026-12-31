@@ -1,0 +1,12 @@
+{% extends "core/base.html" %}
+{% block title %}Supplier returns{% endblock %}
+{% block content %}
+<section class="page-heading"><div><h1>Supplier returns</h1></div></section>
+<section class="panel"><div class="panel-body"><form method="post" class="inventory-filters">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}">
+<select name="batch" class="form-control" aria-label="Batch" required>{% for b in batches %}<option value="{{ b.pk }}">{{ b.medicine }}, batch {{ b.batch_number }} ({{ b.quantity_remaining|floatformat:"-3" }}) {{ b.supplier.name }}</option>{% endfor %}</select>
+<input type="number" step="0.001" min="0.001" name="quantity" placeholder="Quantity" class="form-control" required>
+<input type="number" step="0.01" min="0" name="credit" placeholder="Credit expected (KSh)" class="form-control">
+<input name="credit_note" placeholder="Credit note number" class="form-control">
+<input name="reason" placeholder="Reason" class="form-control" required><button class="btn btn-primary">Record return</button></form></div></section>
+<section class="panel"><div class="panel-body">{% for r in past %}<p>{{ r.created_at|date:"d M Y" }}: {{ r.batch.medicine }} x {{ r.quantity|floatformat:"-3" }}, credit KSh {{ r.credit }} {{ r.credit_note }} {{ r.reason }}</p>{% empty %}<p>None yet.</p>{% endfor %}</div></section>
+{% endblock %}

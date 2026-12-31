@@ -1,0 +1,187 @@
+
+{% extends "core/base.html" %}
+
+{% block title %}{{ page_title }} | PharmaGuard AI{% endblock %}
+
+{% block content %}
+<div class="page-content">
+
+    <div class="page-heading">
+        <div>
+            <h1>{{ page_title }}</h1>
+            <p>
+                {% if medicine %}
+                    Update the medicine's catalogue information.
+                {% else %}
+                    Register a new medicine in your organization's catalogue.
+                {% endif %}
+            </p>
+        </div>
+
+        <a href="{% url 'core:medicine_list' %}" class="btn btn-secondary">
+            Back to catalogue
+        </a>
+    </div>
+
+    <form method="post" class="medicine-form">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="form-errors">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <section class="panel">
+            <div class="panel-header">
+                <div>
+                    <div class="panel-title">Medicine information</div>
+                    <div class="panel-subtitle">
+                        Basic identification and formulation details.
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-body">
+                <div class="form-grid">
+
+                    <div class="form-field">
+                        <label for="{{ form.generic_name.id_for_label }}">
+                            Generic name *
+                        </label>
+                        {{ form.generic_name }}
+                        {{ form.generic_name.errors }}
+                    </div>
+
+                    <div class="form-field">
+                        <label for="{{ form.brand_name.id_for_label }}">
+                            Brand name
+                        </label>
+                        {{ form.brand_name }}
+                        {{ form.brand_name.errors }}
+                    </div>
+
+                    <div class="form-field">
+                        <label for="{{ form.strength.id_for_label }}">
+                            Strength *
+                        </label>
+                        {{ form.strength }}
+                        {{ form.strength.errors }}
+                    </div>
+
+                    <div class="form-field">
+                        <label for="{{ form.dosage_form.id_for_label }}">
+                            Dosage form *
+                        </label>
+                        {{ form.dosage_form }}
+                        {{ form.dosage_form.errors }}
+                    </div>
+
+                    <div class="form-field">
+                        <label for="{{ form.active_ingredient.id_for_label }}">
+                            Active ingredient
+                        </label>
+                        {{ form.active_ingredient }}
+                        {{ form.active_ingredient.errors }}
+                    </div>
+
+                    <div class="form-field">
+                        <label for="{{ form.therapeutic_class.id_for_label }}">
+                            Therapeutic class
+                        </label>
+                        {{ form.therapeutic_class }}
+                        {{ form.therapeutic_class.errors }}
+                    </div>
+
+                    <div class="form-field">
+                        <label for="{{ form.unit_of_measure.id_for_label }}">
+                            Unit of measure *
+                        </label>
+                        {{ form.unit_of_measure }}
+                        {{ form.unit_of_measure.errors }}
+                        <small>Examples: tablets, capsules, bottles, vials.</small>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="{{ form.barcode.id_for_label }}">
+                            Barcode
+                        </label>
+                        {{ form.barcode }}
+                        {{ form.barcode.errors }}
+                    </div>
+
+                    <div class="form-field full-width">
+                        <label for="{{ form.description.id_for_label }}">
+                            Description and additional information
+                        </label>
+                        {{ form.description }}
+                        {{ form.description.errors }}
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <div>
+                    <div class="panel-title">Medicine safety classification</div>
+                    <div class="panel-subtitle">
+                        Identify special handling and dispensing requirements.
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-body">
+                <div class="checkbox-grid">
+
+                    <label class="checkbox-card">
+                        {{ form.requires_prescription }}
+                        <span>
+                            <strong>Prescription required</strong>
+                            <small>Requires a valid prescription before dispensing.</small>
+                        </span>
+                    </label>
+
+                    <label class="checkbox-card">
+                        {{ form.is_controlled }}
+                        <span>
+                            <strong>Controlled medicine</strong>
+                            <small>Subject to additional legal and access controls.</small>
+                        </span>
+                    </label>
+
+                    <label class="checkbox-card">
+                        {{ form.is_high_alert }}
+                        <span>
+                            <strong>High-alert medicine</strong>
+                            <small>Requires additional safety precautions.</small>
+                        </span>
+                    </label>
+
+                    <label class="checkbox-card">
+                        {{ form.requires_cold_chain }}
+                        <span>
+                            <strong>Cold-chain medicine</strong>
+                            <small>Requires controlled temperature storage.</small>
+                        </span>
+                    </label>
+
+                </div>
+            </div>
+        </section>
+
+        <div class="form-footer">
+            <a href="{% url 'core:medicine_list' %}" class="btn btn-secondary">
+                Cancel
+            </a>
+
+            <button type="submit" class="btn btn-primary">
+                {{ submit_label }}
+            </button>
+        </div>
+
+    </form>
+
+</div>
+{% endblock %}

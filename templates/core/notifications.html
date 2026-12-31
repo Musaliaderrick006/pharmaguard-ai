@@ -1,0 +1,6 @@
+{% extends "core/base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<section class="page-heading"><div><h1>Notifications</h1></div></section>
+<section class="panel"><div class="panel-body">{% for label, count, target in alerts %}<p><a href="{% url target %}">{{ label }}</a>: <strong>{{ count }}</strong></p>{% empty %}<p>Nothing needs attention.</p>{% endfor %}</div></section>
+{% endblock %}

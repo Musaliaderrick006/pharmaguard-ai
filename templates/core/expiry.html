@@ -1,0 +1,18 @@
+{% extends "core/base.html" %}
+{% block title %}Expiry management | PharmaGuard AI{% endblock %}
+{% block content %}
+<section class="page-heading"><div><h1>Expiry management</h1><p>Cost value of the batches shown: KSh {{ value|floatformat:2 }}</p></div></section>
+<section class="panel"><div class="panel-body">
+<div class="inventory-filters">{% for key, label in views %}<a href="?view={{ key }}" class="btn {% if key == view %}btn-primary{% else %}btn-secondary{% endif %}">{{ label }}</a>{% endfor %}</div>
+<div class="inventory-table-scroll"><table class="inventory-table">
+<thead><tr><th>Medicine</th><th>Batch</th><th>Expiry</th><th>Quantity</th><th>Status</th>{% if can_control %}<th>Action</th>{% endif %}</tr></thead><tbody>
+{% for b in batches %}<tr><td>{{ b.medicine }}</td><td>{{ b.batch_number }}</td>
+<td class="{% if b.expiry_date < today %}inventory-expiry-danger{% endif %}">{{ b.expiry_date|date:"d M Y" }}</td>
+<td>{{ b.quantity_remaining|floatformat:"-3" }}</td><td>{{ b.get_status_display }}</td>
+{% if can_control %}<td><form method="post" class="inventory-filter-actions" onsubmit="return this.elements['action'].value !== 'dispose' || window.confirm('Write off all remaining stock in this batch?')">{% csrf_token %}
+<input type="hidden" name="batch" value="{{ b.pk }}">
+<select name="action" class="form-control" aria-label="Action"><option value="quarantine">Quarantine</option><option value="release">Release</option><option value="recall">Recall</option><option value="dispose">Write off</option></select>
+<input name="reason" placeholder="Reason" class="form-control" required><button class="btn btn-primary">Apply</button></form></td>{% endif %}</tr>
+{% empty %}<tr><td colspan="6">No batches in this view.</td></tr>{% endfor %}
+</tbody></table></div></div></section>
+{% endblock %}

@@ -1,0 +1,312 @@
+
+{% extends "core/base.html" %}
+
+{% block title %}Inventory | PharmaGuard AI{% endblock %}
+
+{% block content %}
+
+<section class="page-heading inventory-heading">
+    <div>
+        <div class="eyebrow">STOCK MANAGEMENT</div>
+        <h1>Inventory</h1>
+        <p>
+            Monitor stock levels, batch availability, stock value and expiry
+            across {{ facility.name }}.
+        </p>
+    </div>
+
+    <div class="heading-actions">
+        <a href="{% url 'core:stock_receive' %}" class="btn btn-primary">
+            + Receive stock
+        </a>
+    </div>
+</section>
+
+<section class="stats-grid inventory-stats">
+
+    <article class="stat-card">
+        <div class="stat-label">Total batches</div>
+        <div class="stat-value">{{ total_batches }}</div>
+        <div class="stat-description">Recorded stock batches</div>
+    </article>
+
+    <article class="stat-card">
+        <div class="stat-label">Available units</div>
+        <div class="stat-value">{{ total_stock_units|floatformat:0 }}</div>
+        <div class="stat-description">Usable, unexpired stock</div>
+    </article>
+
+    <article class="stat-card">
+        <div class="stat-label">Stock cost value</div>
+        <div class="stat-value">
+            KSh {{ stock_value|floatformat:2 }}
+        </div>
+        <div class="stat-description">Estimated value at purchase cost</div>
+    </article>
+
+    <article class="stat-card">
+        <div class="stat-label">Expiring soon</div>
+        <div class="stat-value">{{ expiring_count }}</div>
+        <div class="stat-description">Active batches expiring within 30 days</div>
+    </article>
+
+    <article class="stat-card">
+        <div class="stat-label">Expired stock</div>
+        <div class="stat-value">{{ expired_count }}</div>
+        <div class="stat-description">Batches with remaining expired stock</div>
+    </article>
+
+</section>
+
+<section class="panel inventory-panel">
+
+    <div class="panel-header inventory-panel-header">
+        <div>
+            <h2>Stock batches</h2>
+            <p>Search and inspect individual batches in this facility.</p>
+        </div>
+
+        <span class="inventory-result-count">
+            {{ page_obj.paginator.count }} result{{ page_obj.paginator.count|pluralize }}
+        </span>
+    </div>
+
+    <div class="panel-body">
+
+        <form method="get" class="catalogue-filters inventory-filters">
+
+            <div class="filter-search">
+                <label for="inventory-search">Search inventory</label>
+                <input
+                    type="search"
+                    id="inventory-search"
+                    name="q"
+                    value="{{ search_query }}"
+                    placeholder="Medicine, barcode, batch or supplier..."
+                    class="form-control"
+                >
+            </div>
+
+            <div class="filter-status">
+                <label for="inventory-status">Batch status</label>
+                <select id="inventory-status" name="status" class="form-control">
+                    <option value="">All statuses</option>
+
+                    {% for value, label in status_choices %}
+                        <option value="{{ value }}"
+                            {% if status_filter == value %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-status">
+                <label for="inventory-expiry">Expiry</label>
+                <select id="inventory-expiry" name="expiry" class="form-control">
+                    <option value="">All expiry dates</option>
+                    <option value="valid"
+                        {% if expiry_filter == "valid" %}selected{% endif %}>
+                        Valid stock
+                    </option>
+                    <option value="expiring"
+                        {% if expiry_filter == "expiring" %}selected{% endif %}>
+                        Expiring within 30 days
+                    </option>
+                    <option value="expired"
+                        {% if expiry_filter == "expired" %}selected{% endif %}>
+                        Expired stock
+                    </option>
+                </select>
+            </div>
+
+            <div class="inventory-filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    Apply filters
+                </button>
+
+                <a href="{% url 'core:stock_inventory' %}"
+                   class="btn btn-secondary">
+                    Clear
+                </a>
+            </div>
+
+        </form>
+
+        <div class="table-scroll inventory-table-scroll">
+
+            <table class="medicine-table inventory-table">
+                <thead>
+                    <tr>
+                        <th>Medicine</th>
+                        <th>Batch number</th>
+                        <th>Supplier</th>
+                        <th>Available</th>
+                        <th>Cost / unit</th>
+                        <th>Expiry date</th>
+                        <th>Location</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for batch in page_obj %}
+
+                        <tr>
+                            <td>
+                                <div class="inventory-medicine-name">
+                                    {{ batch.medicine.generic_name }}
+                                </div>
+
+                                {% if batch.medicine.brand_name %}
+                                    <div class="inventory-secondary">
+                                        {{ batch.medicine.brand_name }}
+                                    </div>
+                                {% endif %}
+
+                                <div class="inventory-secondary">
+                                    {{ batch.medicine.strength }}
+                                    {{ batch.medicine.get_dosage_form_display }}
+                                </div>
+                            </td>
+
+                            <td>
+                                <span class="inventory-batch-number">
+                                    {{ batch.batch_number }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {% if batch.supplier %}
+                                    {{ batch.supplier.name }}
+                                {% else %}
+                                    <span class="inventory-muted">Not recorded</span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                <strong>
+                                    {{ batch.quantity_remaining|floatformat:0 }}
+                                </strong>
+                                <span class="inventory-secondary">
+                                    {{ batch.medicine.unit_of_measure }}
+                                </span>
+                            </td>
+
+                            <td>
+                                KSh {{ batch.cost_price|floatformat:2 }}
+                            </td>
+
+                            <td>
+                                <span class="
+                                    {% if batch.expiry_date < today and batch.quantity_remaining > 0 %}
+                                        inventory-expiry-danger
+                                    {% elif batch.expiry_date >= today and batch.expiry_date <= expiry_limit %}
+                                        inventory-expiry-warning
+                                    {% else %}
+                                        inventory-expiry-normal
+                                    {% endif %}
+                                ">
+                                    {{ batch.expiry_date|date:"d M Y" }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {% if batch.storage_location %}
+                                    {{ batch.storage_location }}
+                                {% else %}
+                                    <span class="inventory-muted">Not set</span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if batch.status == "recalled" %}
+                                    <span class="status-pill status-danger">Recalled</span>
+
+                                {% elif batch.status == "quarantined" %}
+                                    <span class="status-pill status-warning">Quarantined</span>
+
+                                {% elif batch.quantity_remaining <= 0 or batch.status == "exhausted" %}
+                                    <span class="status-pill">Exhausted</span>
+
+                                {% elif batch.expiry_date < today %}
+                                    <span class="status-pill status-danger">Expired</span>
+
+                                {% elif batch.status == "active" %}
+                                    <span class="status-pill status-success">Active</span>
+
+                                {% else %}
+                                    <span class="status-pill">{{ batch.get_status_display }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+
+                    {% empty %}
+                        <tr>
+                            <td colspan="8">
+                                <div class="inventory-empty">
+                                    <div class="inventory-empty-icon">▣</div>
+                                    <h3>No stock batches found</h3>
+                                    <p>
+                                        {% if search_query or status_filter or expiry_filter %}
+                                            Try changing your search or filters.
+                                        {% else %}
+                                            Receive stock to start building your inventory.
+                                        {% endif %}
+                                    </p>
+
+                                    {% if not search_query and not status_filter and not expiry_filter %}
+                                        <a href="{% url 'core:stock_receive' %}"
+                                           class="btn btn-primary">
+                                            Receive your first stock
+                                        </a>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+        </div>
+
+        {% if page_obj.paginator.num_pages > 1 %}
+            <div class="inventory-pagination">
+
+                <div class="inventory-pagination-info">
+                    Showing {{ page_obj.start_index }}–{{ page_obj.end_index }}
+                    of {{ page_obj.paginator.count }} batches
+                </div>
+
+                <div class="inventory-pagination-controls">
+
+                    {% if page_obj.has_previous %}
+                        <a href="?{% if filter_query %}{{ filter_query }}&{% endif %}page={{ page_obj.previous_page_number }}"
+                           class="btn btn-secondary">
+                            Previous
+                        </a>
+                    {% else %}
+                        <span class="btn btn-secondary disabled">Previous</span>
+                    {% endif %}
+
+                    <span class="inventory-page-number">
+                        Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                    </span>
+
+                    {% if page_obj.has_next %}
+                        <a href="?{% if filter_query %}{{ filter_query }}&{% endif %}page={{ page_obj.next_page_number }}"
+                           class="btn btn-secondary">
+                            Next
+                        </a>
+                    {% else %}
+                        <span class="btn btn-secondary disabled">Next</span>
+                    {% endif %}
+
+                </div>
+            </div>
+        {% endif %}
+
+    </div>
+</section>
+
+{% endblock %}

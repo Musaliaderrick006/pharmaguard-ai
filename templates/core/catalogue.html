@@ -1,0 +1,11 @@
+{% extends "core/base.html" %}
+{% block title %}Categories and import{% endblock %}
+{% block content %}
+<section class="page-heading"><div><h1>Categories and bulk import</h1><p>A category is the therapeutic class set on each medicine.</p></div></section>
+<section class="panel"><div class="panel-body">
+<p><a class="btn btn-secondary" href="?export=medicines">Export medicines</a> <a class="btn btn-secondary" href="?export=template">Download blank template</a></p>
+{% if can_edit %}<form method="post" enctype="multipart/form-data" class="inventory-filters">{% csrf_token %}<input type="file" name="file" accept=".csv" required aria-label="CSV file"><button class="btn btn-primary">Import CSV</button></form>
+<small>Enter yes or no under requires_prescription and is_controlled.</small>{% endif %}</div></section>
+{% for name, items in categories %}<section class="panel"><div class="panel-body"><details><summary><strong>{{ name }}</strong> ({{ items|length }})</summary>{% for m in items %}<p>{% if can_edit %}<a href="{% url 'core:medicine_update' m.pk %}">{{ m }}</a>{% else %}{{ m }}{% endif %}</p>{% endfor %}</details></div></section>
+{% empty %}<p>No medicines yet.</p>{% endfor %}
+{% endblock %}

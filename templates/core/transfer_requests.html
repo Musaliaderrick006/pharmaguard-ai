@@ -1,0 +1,14 @@
+{% extends "core/base.html" %}
+{% block title %}Transfer requests{% endblock %}
+{% block content %}
+<section class="page-heading"><div><h1>Transfer requests</h1></div></section>
+<section class="panel"><div class="panel-body"><h2>Ask another facility for stock</h2><form method="post" class="inventory-filters">{% csrf_token %}
+<select name="source" class="form-control" aria-label="From">{% for f in others %}<option value="{{ f.pk }}">{{ f.name }}</option>{% endfor %}</select>
+<select name="medicine" class="form-control" aria-label="Medicine">{% for m in medicines %}<option value="{{ m.pk }}">{{ m }}</option>{% endfor %}</select>
+<input type="number" step="0.001" min="0.001" name="quantity" placeholder="Quantity" class="form-control" required><button class="btn btn-primary" name="action" value="ask">Request</button></form>
+{% for r in mine %}<p>{{ r.medicine }} x {{ r.quantity|floatformat:"-3" }} from {{ r.source.name }}: {{ r.status }}</p>{% endfor %}</div></section>
+<section class="panel"><div class="panel-body"><h2>Requests to you</h2>{% for r in incoming %}<p>{{ r.requester.name }} wants {{ r.medicine }} x {{ r.quantity|floatformat:"-3" }}: {{ r.status }}</p>
+{% if r.status == "open" %}<form method="post" class="inventory-filters">{% csrf_token %}<input type="hidden" name="id" value="{{ r.pk }}">
+<select name="batch" class="form-control" aria-label="Batch">{% for b in r.batches %}<option value="{{ b.pk }}">Batch {{ b.batch_number }} ({{ b.quantity_remaining|floatformat:"-3" }}, {{ b.expiry_date|date:"d M Y" }})</option>{% endfor %}</select>
+<button class="btn btn-primary" name="action" value="send">Approve and send</button><button class="btn btn-secondary" name="action" value="decline">Decline</button></form>{% endif %}{% empty %}<p>None.</p>{% endfor %}</div></section>
+{% endblock %}

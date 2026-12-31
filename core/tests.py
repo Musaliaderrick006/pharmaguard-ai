@@ -12,6 +12,7 @@ from .models import (
     FacilityMembership,
     Medicine,
     Organization,
+    OrganizationMembership,
     StockBatch,
     StockMovement,
 )
@@ -33,6 +34,13 @@ class InventoryServiceTestCase(TestCase):
         self.organization = Organization.objects.create(
             name="Test Pharmacy",
             created_by=self.user,
+        )
+
+        OrganizationMembership.objects.create(
+            organization=self.organization,
+            user=self.user,
+            role=OrganizationMembership.Role.OWNER,
+            status=OrganizationMembership.Status.ACTIVE,
         )
 
         self.facility = Facility.objects.create(
@@ -167,6 +175,7 @@ class InventoryServiceTestCase(TestCase):
             earlier_batch.quantity_remaining,
             Decimal("0"),
         )
+
         self.assertEqual(
             earlier_batch.status,
             StockBatch.Status.EXHAUSTED,
@@ -299,6 +308,13 @@ class InventoryServiceTestCase(TestCase):
             password="TestPassword123!",
         )
 
+        OrganizationMembership.objects.create(
+            organization=self.organization,
+            user=viewer,
+            role=OrganizationMembership.Role.MEMBER,
+            status=OrganizationMembership.Status.ACTIVE,
+        )
+
         FacilityMembership.objects.create(
             facility=self.facility,
             user=viewer,
@@ -313,3 +329,37 @@ class InventoryServiceTestCase(TestCase):
                 medicine=self.medicine,
                 quantity=1,
             )
+
+    def test_suspended_organization_member_cannot_receive_stock(self):
+        suspended_user = User.objects.create_user(
+            email="suspended@example.com",
+            password="TestPassword123!",
+        )
+
+        OrganizationMembership.objects.create(
+            organization=self.organization,
+            user=suspended_user,
+            role=OrganizationMembership.Role.MEMBER,
+            status=OrganizationMembership.Status.SUSPENDED,
+        )
+
+        FacilityMembership.objects.create(
+            facility=self.facility,
+            user=suspended_user,
+            role=FacilityMembership.Role.PHARMACIST,
+            status=FacilityMembership.Status.ACTIVE,
+        )
+
+        with self.assertRaises(PermissionDenied):
+            receive_stock(
+                user=suspended_user,
+                facility=self.facility,
+                medicine=self.medicine,
+                batch_number="SUSPENDED-001",
+                expiry_date=self.today + timedelta(days=365),
+                quantity=10,
+                cost_price=2,
+                selling_price=5,
+            )
+
+        self.assertEqual(StockBatch.objects.count(), 0)

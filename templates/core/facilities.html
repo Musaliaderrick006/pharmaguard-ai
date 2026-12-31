@@ -1,0 +1,8 @@
+{% extends "core/base.html" %}
+{% block title %}Facilities{% endblock %}
+{% block content %}
+<section class="page-heading"><div><h1>Facilities</h1><p>Current: {{ membership.facility.name }}</p></div></section>
+<section class="panel"><div class="panel-body">{% for m in mine %}<form method="post" class="inventory-filters">{% csrf_token %}<input type="hidden" name="facility" value="{{ m.facility.pk }}"><strong>{{ m.facility.name }}</strong> {{ m.get_role_display }}<button class="btn btn-secondary" name="action" value="switch">Switch to this</button></form>{% endfor %}
+<p><a href="{% url 'core:change_password' %}">Change my password</a></p></div></section>
+{% if can_add %}<section class="panel"><div class="panel-body"><h2>Add facility</h2><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary" name="action" value="add">Add facility</button></form></div></section>{% endif %}
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "core/base.html" %}
+{% block title %}Sell and dispense | PharmaGuard AI{% endblock %}
+{% block content %}
+<section class="page-heading"><div><h1>Sell and dispense</h1><p>Add medicines, review the total, then complete the sale. Stock is taken by earliest expiry.</p></div></section>
+<section class="panel"><div class="panel-body">
+{% if error %}<div class="app-message error" role="alert">{{ error }}</div>{% endif %}
+<form method="post">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}">
+<div class="inventory-filters"><input name="scan" class="form-control" placeholder="Scan or type a barcode" aria-label="Barcode" autofocus><button class="btn btn-secondary" name="review">Add</button></div>
+{% for pk, quantity in rows %}<div class="inventory-filters">
+<select name="medicine" class="form-control" aria-label="Medicine"><option value="">Select medicine</option>{% for m in medicines %}<option value="{{ m.pk }}" {% if m.pk|stringformat:'s' == pk %}selected{% endif %}>{{ m }} ({{ m.unit_of_measure }})</option>{% endfor %}</select>
+<input type="number" step="0.001" min="0.001" name="quantity" value="{{ quantity }}" placeholder="Quantity" class="form-control" aria-label="Quantity">
+</div>{% endfor %}
+<p><input name="prescription_reference" value="{{ data.prescription_reference }}" placeholder="Prescription reference (if required)" class="form-control"></p>
+<p><input type="number" step="0.01" min="0" max="100" name="discount" value="{{ data.discount }}" placeholder="Discount % (managers)" class="form-control" aria-label="Discount percent"></p>
+<p><button class="btn btn-secondary" name="review">Review total</button></p>
+{% if total is not None %}
+<h2>Total: KSh {{ total|floatformat:2 }}</h2>
+<input type="hidden" name="expected_total" value="{{ total|stringformat:'s' }}">
+<div class="inventory-filters">
+<select name="payment_method" class="form-control" aria-label="Payment method">{% for value, label in methods %}<option value="{{ value }}" {% if data.payment_method == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+<input type="number" step="0.01" min="0" name="amount_paid" value="{{ data.amount_paid }}" placeholder="Cash received" class="form-control">
+<input name="payment_reference" value="{{ data.payment_reference }}" placeholder="M-Pesa or card code" class="form-control">
+<button class="btn btn-primary" name="confirm">Complete sale</button></div>
+{% endif %}
+</form></div></section>
+{% endblock %}

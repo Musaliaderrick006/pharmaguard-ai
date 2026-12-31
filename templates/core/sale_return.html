@@ -1,0 +1,10 @@
+{% extends "core/base.html" %}
+{% block title %}Return {{ sale.number }}{% endblock %}
+{% block content %}
+<section class="page-heading"><div><h1>Return from {{ sale.number }}</h1><p><a href="{% url 'core:receipt' sale.pk %}">Back to receipt</a></p></div></section>
+<section class="panel"><div class="panel-body"><form method="post">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}">
+{% for i in items %}<p>{{ i.batch.medicine }}, batch {{ i.batch.batch_number }}: sold {{ i.quantity|floatformat:"-3" }} for KSh {{ i.line_total }}<input type="number" step="0.001" min="0" name="qty_{{ i.pk }}" placeholder="Quantity returned" class="form-control"></p>{% endfor %}
+<p><label><input type="checkbox" name="restock"> Inspected and safe to sell again (leave unticked to discard)</label></p>
+<p><input name="reason" placeholder="Reason" class="form-control" required></p><button class="btn btn-primary">Record return</button></form></div></section>
+<section class="panel"><div class="panel-body"><h2>Returns so far</h2>{% for r in past %}<p>{{ r.created_at|date:"d M Y H:i" }}: {{ r.item.batch.medicine }} x {{ r.quantity|floatformat:"-3" }}, refund KSh {{ r.refund }} ({% if r.restocked %}restocked{% else %}discarded{% endif %}) {{ r.reason }}</p>{% empty %}<p>None.</p>{% endfor %}</div></section>
+{% endblock %}

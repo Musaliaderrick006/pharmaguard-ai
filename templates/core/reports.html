@@ -1,0 +1,17 @@
+{% extends "core/base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<section class="page-heading"><div><h1>Financial reports</h1><p>{{ start|date:"d M Y" }} to {{ end|date:"d M Y" }}</p></div></section>
+<section class="panel"><div class="panel-body">
+<form method="get" class="inventory-filters no-print"><label>From <input type="date" name="start" value="{{ start|date:'Y-m-d' }}" class="form-control"></label><label>To <input type="date" name="end" value="{{ end|date:'Y-m-d' }}" class="form-control"></label><button class="btn btn-primary">Show</button><button class="btn btn-secondary" name="export" value="csv">Download CSV</button><button class="btn btn-secondary" name="export" value="xlsx">Excel</button><button class="btn btn-secondary" name="export" value="pdf">PDF</button></form>
+<h2>Profit and loss (KSh)</h2>
+<table class="inventory-table" style="min-width:0"><tbody>{% for label, value in summary %}<tr><td>{{ label }}</td><td>{{ value|floatformat:"2g" }}</td></tr>{% endfor %}</tbody></table>
+<p>Gross margin {{ gross_margin }}% | Net margin {{ net_margin }}%</p>
+<p>Today: usable stock at cost KSh {{ stock_value|floatformat:"2g" }} | Owed to suppliers KSh {{ owed|floatformat:"2g" }}</p>
+</div></section>
+<section class="panel"><div class="panel-body"><h2>Sales by payment method (before refunds)</h2>{% for label, value in methods %}<p>{{ label }}: KSh {{ value|floatformat:"2g" }}</p>{% endfor %}
+<h2>Daily sales</h2>{% for day, value in daily %}<p>{{ day|date:"d M" }}: KSh {{ value|floatformat:"2g" }}</p>{% empty %}<p>No sales in this period.</p>{% endfor %}</div></section>
+<section class="panel"><div class="panel-body"><h2>Sales by medicine</h2><div class="inventory-table-scroll"><table class="inventory-table"><thead><tr><th>Medicine</th><th>Quantity</th><th>Revenue</th><th>Gross profit</th></tr></thead><tbody>
+{% for r in medicines %}<tr><td>{{ r.name }}</td><td>{{ r.quantity|floatformat:"-3" }}</td><td>{{ r.revenue }}</td><td>{{ r.profit }}</td></tr>{% empty %}<tr><td colspan="4">No sales in this period.</td></tr>{% endfor %}
+</tbody></table></div></div></section>
+{% endblock %}

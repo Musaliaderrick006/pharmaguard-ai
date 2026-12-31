@@ -1,0 +1,30 @@
+{% extends "core/base.html" %}
+{% block title %}{{ order.number }}{% endblock %}
+{% block content %}
+<section class="page-heading"><div><h1>{{ order.number }}</h1><p>{{ order.supplier.name }}: {{ order.get_status_display }}</p></div></section>
+<section class="panel"><div class="panel-body">
+<p>Ordered: KSh {{ ordered|floatformat:2 }} | Delivered: KSh {{ delivered|floatformat:2 }} | Invoiced: KSh {{ invoiced|floatformat:2 }}{% if invoiced > delivered %} <strong class="inventory-expiry-danger">Invoiced more than delivered</strong>{% endif %}</p>
+{% if is_manager %}<form method="post" class="inventory-filter-actions">{% csrf_token %}
+{% if order.status == "draft" %}<button class="btn btn-primary" name="action" value="approve">Approve</button>{% endif %}
+{% if order.status == "draft" or order.status == "approved" %}<button class="btn btn-secondary" name="action" value="cancel">Cancel order</button>{% endif %}</form>{% endif %}
+</div></section>
+<section class="panel"><div class="panel-body"><h2>Items and goods received</h2>
+{% for i in items %}<p><strong>{{ i.medicine }}</strong>: ordered {{ i.quantity|floatformat:"-3" }} at KSh {{ i.unit_price }}, received {{ i.received|floatformat:"-3" }}</p>
+{% if order.status == "approved" and can_receive and i.outstanding > 0 %}<form method="post" class="inventory-filters">{% csrf_token %}<input type="hidden" name="item" value="{{ i.pk }}">
+<input name="batch_number" placeholder="Batch number" class="form-control" required>
+<label>Expiry <input type="date" name="expiry_date" class="form-control" required></label>
+<input type="number" step="0.001" name="quantity" placeholder="Quantity delivered" class="form-control" required>
+<input type="number" step="0.01" min="0" name="selling_price" placeholder="Selling price" class="form-control" required>
+<button class="btn btn-primary" name="action" value="receive">Receive</button></form>{% endif %}
+{% endfor %}</div></section>
+<section class="panel"><div class="panel-body"><h2>Supplier invoices</h2>
+{% for v in invoices %}<p><strong>{{ v.number }}</strong>: KSh {{ v.amount }}, paid KSh {{ v.paid }}, balance KSh {{ v.balance }}</p>
+{% if is_finance and v.balance > 0 %}<form method="post" class="inventory-filters">{% csrf_token %}<input type="hidden" name="invoice" value="{{ v.pk }}">
+<input type="number" step="0.01" name="amount" placeholder="Amount paid" class="form-control" required><input name="reference" placeholder="Payment reference" class="form-control" required>
+<button class="btn btn-secondary" name="action" value="pay">Record payment</button></form>{% endif %}
+{% empty %}<p>No invoices recorded.</p>{% endfor %}
+{% if is_finance and order.status != "cancelled" %}<form method="post" class="inventory-filters">{% csrf_token %}
+<input name="number" placeholder="Invoice number" class="form-control" required><input type="number" step="0.01" name="amount" placeholder="Invoice amount" class="form-control" required>
+<button class="btn btn-primary" name="action" value="invoice">Add invoice</button></form>{% endif %}
+</div></section>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "core/base.html" %}
+{% block title %}Patients{% endblock %}
+{% block content %}
+<section class="page-heading"><div><h1>Patients</h1></div></section>
+<section class="panel"><div class="panel-body">
+<form method="get" class="inventory-filters"><input type="search" name="q" value="{{ q }}" placeholder="Patient name" class="form-control"><button class="btn btn-secondary">Search</button></form>
+<table class="inventory-table" style="min-width:0"><tbody>{% for p in patients %}<tr><td><a href="{% url 'core:patient_detail' p.pk %}">{{ p.full_name }}</a></td><td>{{ p.phone_number }}</td></tr>{% empty %}<tr><td>No patients found.</td></tr>{% endfor %}</tbody></table>
+</div></section>
+<section class="panel"><div class="panel-body"><h2>New patient</h2><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary">Save patient</button></form></div></section>
+{% endblock %}
